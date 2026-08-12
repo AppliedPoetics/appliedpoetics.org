@@ -244,6 +244,18 @@ export const CONSTRAINTS = [
       { key: "mode", label: "Processing mode", placeholder: "sentences, letters, anagrams, list", default: "list" },
     ],
   },
+  {
+    id: "markov",
+    name: "Markov",
+    cat: "Algorithmic",
+    icon: "waves",
+    desc: "Scramble by word frequency — higher orders read more fluently.",
+    api: { category: "algorithmic", method: "markov" },
+    params: [
+      { key: "order", label: "Markov order", placeholder: "2", default: 2, type: "number" },
+      { key: "length", label: "Output length", placeholder: "100", default: 100, type: "number" },
+    ],
+  },
 
   // Formic
   {
@@ -392,7 +404,7 @@ export const CONSTRAINTS = [
   },
 ];
 
-export const QUICK_OPS = ["lipogram", "anagram", "nth-word", "powerball"];
+export const QUICK_OPS = ["lipogram", "anagram", "nth-word", "markov", "powerball"];
 
 export const SEED_DOCS = [
   { id: "d1", title: "The Vowel Thief", words: 248, edited: "2m", cat: "draft" },

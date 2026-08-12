@@ -14,7 +14,7 @@ describe("ContextMenu", () => {
   it("calls onRun with the chosen constraint", () => {
     const onRun = vi.fn();
     render(<ContextMenu pos={pos} onRun={onRun} onMore={vi.fn()} onClose={vi.fn()} />);
-    // QUICK_OPS: lipogram, anagram, nth-word, powerball
+    // QUICK_OPS: lipogram, anagram, nth-word, markov, powerball
     fireEvent.click(screen.getByText("Lipogram"));
     expect(onRun).toHaveBeenCalledTimes(1);
     expect(onRun.mock.calls[0][0].id).toBe("lipogram");

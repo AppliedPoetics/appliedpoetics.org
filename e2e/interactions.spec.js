@@ -138,7 +138,6 @@ test("repeated constraints use the latest document and retain separate log entri
 test.describe("mobile interactions", () => {
   test.use({
     viewport: { width: 390, height: 844 },
-    isMobile: true,
     hasTouch: true,
   });
 

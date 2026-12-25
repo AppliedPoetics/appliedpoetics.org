@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 import baseConfig from "./playwright.config.js";
 
 export default defineConfig({
@@ -22,6 +22,12 @@ export default defineConfig({
     trace: "off",
     video: "off",
   },
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: {
     ...baseConfig.webServer,
     timeout: 180000,

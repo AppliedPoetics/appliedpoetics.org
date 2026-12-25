@@ -104,7 +104,7 @@ Current test coverage includes:
 
 ### End-to-end testing
 
-Playwright runs browser tests against the Astro development server, starting it automatically when needed.
+Playwright builds the site and runs browser tests against Astro's production preview server, starting it automatically when needed.
 
 ```bash
 # Install the Chromium browser used by the test suite
@@ -126,7 +126,7 @@ If another checkout is already using port 4321, run the suite against an isolate
 PLAYWRIGHT_PORT=4323 npm run test:e2e
 ```
 
-Reusable browser actions live in `e2e/support/LabPage.js`, and deterministic API responses are provided by `e2e/support/mockConstraints.js`. The canonical source text and per-constraint request fixtures live in `e2e/fixtures/`. Every registered constraint has a mocked browser test covering its palette workflow, parameter handling, endpoint, request payload, editor result, toast, and Changes log entry. Unexpected API endpoints are rejected so these tests cannot silently call the live API. A fixture audit covers every catalog entry; live-result oracle metadata is declared for Phase 6, but these tests do not call the live API.
+Reusable browser actions live in `e2e/support/LabPage.js`, and deterministic API responses are provided by `e2e/support/mockConstraints.js`. The canonical source text and per-constraint request fixtures live in `e2e/fixtures/`. Every registered constraint has a mocked browser test covering its palette workflow, parameter handling, endpoint, request payload, editor result, toast, and Changes log entry. Unexpected API endpoints are rejected so these tests cannot silently call the live API. Focused interaction tests also cover API failures, parameter cancellation, selected-text replacement, keyboard shortcuts, empty search, undo/redo, repeated constraints, and a phone viewport. A fixture audit covers every catalog entry; live-result oracle metadata is declared for Phase 6, but these tests do not call the live API.
 
 ## Project Structure
 
@@ -137,6 +137,7 @@ appliedpoetics.org/
 │   ├── support/                      # LabPage and API mocking helpers
 │   ├── fixtures.spec.js              # Catalog fixture completeness audit
 │   ├── constraints.spec.js           # Mocked workflow for every constraint
+│   ├── interactions.spec.js          # Failures, selections, history, and mobile
 │   └── lab.spec.js                   # Writing Lab smoke test
 ├── public/
 │   ├── assets/

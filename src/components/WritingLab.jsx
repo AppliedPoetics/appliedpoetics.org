@@ -92,6 +92,7 @@ export default function WritingLab() {
     try { return localStorage.getItem("ap-side-pinned") === "true"; } catch { return false; }
   });
   const proseRef = useRef(null);
+  const selectionForConstraintRef = useRef(null);
   const lineNumRef = useRef(null);
   const lineMirrorRef = useRef(null);
   const [lineHeights, setLineHeights] = useState([]);
@@ -109,6 +110,12 @@ export default function WritingLab() {
     const end = el.selectionEnd;
     if (start === end) return null;
     return { start, end };
+  }
+
+  function getMenuSelection() {
+    if (!menu) return null;
+    const offsets = getSelectionOffsets();
+    return offsets ? { ...offsets, text: menu.text } : null;
   }
 
   function setProseHtml(content) {
@@ -533,10 +540,10 @@ export default function WritingLab() {
   }
 
   /* ── constraints ───────────────────────────────────────────────────── */
-  async function runConstraint(c, paramValues = {}) {
+  async function runConstraint(c, paramValues = {}, selectionOverride = null) {
     setToast(null);
-    const source =
-      (menu && menu.text) || text || SEED_PROSE.slice(0, 120);
+    const selection = selectionOverride || getMenuSelection();
+    const source = selection?.text || text || SEED_PROSE.slice(0, 120);
     const beforeText = getProseText();
     try {
       const out = await callApiConstraint(
@@ -548,12 +555,9 @@ export default function WritingLab() {
 
       let newContent = out;
       let cursorPos = 0;
-      if (menu) {
-        const offsets = getSelectionOffsets();
-        if (offsets) {
-          newContent = beforeText.slice(0, offsets.start) + out + beforeText.slice(offsets.end);
-          cursorPos = offsets.start + out.length;
-        }
+      if (selection) {
+        newContent = beforeText.slice(0, selection.start) + out + beforeText.slice(selection.end);
+        cursorPos = selection.start + out.length;
       }
       const w = newContent ? newContent.split(/\s+/).length : 0;
       const cCount = newContent.length;
@@ -566,7 +570,7 @@ export default function WritingLab() {
       );
       if (proseRef.current) {
         requestAnimationFrame(() => {
-          proseRef.current.setSelectionRange(cursorPos, cursorPos);
+          proseRef.current?.setSelectionRange(cursorPos, cursorPos);
         });
       }
 
@@ -640,10 +644,12 @@ export default function WritingLab() {
 
   function chooseConstraint(c) {
     if (c.params && c.params.length > 0) {
+      selectionForConstraintRef.current = getMenuSelection();
       setParamFor(c);
       setPalette(false);
       setMenu(null);
     } else {
+      selectionForConstraintRef.current = null;
       runConstraint(c);
     }
   }
@@ -795,8 +801,15 @@ export default function WritingLab() {
       {paramFor && (
         <ParamDialog
           constraint={paramFor}
-          onConfirm={(v) => runConstraint(paramFor, v)}
-          onClose={() => setParamFor(null)}
+          onConfirm={(v) => {
+            const selection = selectionForConstraintRef.current;
+            selectionForConstraintRef.current = null;
+            runConstraint(paramFor, v, selection);
+          }}
+          onClose={() => {
+            selectionForConstraintRef.current = null;
+            setParamFor(null);
+          }}
         />
       )}
 

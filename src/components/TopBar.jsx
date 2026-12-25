@@ -35,8 +35,14 @@ export default function TopBar({
       </div>
 
       <div className="ws-top__btns">
-        <Button variant="ghost" icon="panel-left" onClick={onToggleSide} className="ws-top__side" />
-        <Button variant="ghost" icon="terminal-square" onClick={onOpenPalette}>
+        <Button
+          variant="ghost"
+          icon="panel-left"
+          onClick={onToggleSide}
+          className="ws-top__side"
+          aria-label={sidePinned ? "Hide sidebar" : "Show sidebar"}
+        />
+        <Button variant="ghost" icon="terminal-square" onClick={onOpenPalette} aria-label="Constraints">
           <span className="btn-lbl">Constraints</span>
           <span className="btn-kbd"><kbd style={{ font: "var(--t-mono-sm)", color: "var(--fg-4)", marginLeft: 4 }}>⌘K</kbd></span>
         </Button>
@@ -44,6 +50,7 @@ export default function TopBar({
           variant={lineNumbers ? "ink" : "ghost"}
           icon="list-ordered"
           onClick={onToggleLineNumbers}
+          aria-label="Lines"
         >
           <span className="btn-lbl">Lines</span>
         </Button>
@@ -51,6 +58,7 @@ export default function TopBar({
           variant={logOpen ? "ink" : "ghost"}
           icon="dices"
           onClick={onToggleLog}
+          aria-label="Changes"
         >
           <span className="btn-lbl">Changes</span>
         </Button>
@@ -58,10 +66,16 @@ export default function TopBar({
           variant={revOpen ? "ink" : "ghost"}
           icon="rotate-3d"
           onClick={onToggleRevisions}
+          aria-label="Revisions"
         >
           <span className="btn-lbl">Revisions</span>
         </Button>
-        <Button variant="primary" icon="save" onClick={onSave}>
+        <Button
+          variant="primary"
+          icon="save"
+          onClick={onSave}
+          aria-label={saving ? "Saving…" : "Save"}
+        >
           <span className="btn-lbl">{saving ? "Saving…" : "Save"}</span>
         </Button>
       </div>

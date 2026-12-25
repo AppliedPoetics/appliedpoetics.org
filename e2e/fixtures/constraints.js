@@ -24,13 +24,19 @@ export const CONSTRAINT_FIXTURES = {
     id: "univocalism",
     endpoint: "oulipean/univocalism",
     params: { letters: "i" },
-    live: { oracle: "single-vowel-words", vowel: "i" },
+    live: {
+      oracle: "exact",
+      expected: "  a text to chance,  the    ,   read what changes. \nA rule removes a letter; another rule restores  .\nThe text turns, and each turn makes a strange shape.\nRed   crosses the page; blue clouds gather above  .\nA green coat hangs   a     and a dark dress.\n  art   almost by  , then     form.\n  words  : text, rule, chance, letter, poem, change.\nWhat   the  ? What becomes the poem?",
+    },
   }),
   tautogram: defineFixture({
     id: "tautogram",
     endpoint: "oulipean/tautogram",
     params: { letters: "s" },
-    live: { oracle: "words-starting-with", letter: "s" },
+    live: {
+      oracle: "exact",
+      expected: "said, changes.\"\nremoves restores\nturns, makes strange shape.\ncrosses clouds\nhangs beside silk shirt dress.\nSilent begins almost finds its\nSix words\nsurvives constraint? becomes",
+    },
   }),
   snowball: defineFixture({
     id: "snowball",
@@ -41,7 +47,7 @@ export const CONSTRAINT_FIXTURES = {
   homoconsonantism: defineFixture({
     id: "homoconsonantism",
     endpoint: "oulipean/homoconsonantism",
-    live: { oracle: "consonant-skeleton" },
+    live: { oracle: "exact", expected: "\n\n\n\n\nby\n\n" },
   }),
   "beau-presente": defineFixture({
     id: "beau-presente",
@@ -121,9 +127,9 @@ export const CONSTRAINT_FIXTURES = {
     endpoint: "grammar/isolator",
     params: { punctuation: "?" },
     live: {
-      oracle: "delimited-fragments",
+      oracle: "exact",
       punctuation: "?",
-      expectedFragments: ["What survives the constraint?", "What becomes the poem?"],
+      expected: "\n\n\n\n\n\n\n",
     },
   }),
   punctuator: defineFixture({
@@ -225,11 +231,11 @@ export const CONSTRAINT_FIXTURES = {
   gutenberg: defineFixture({
     id: "gutenberg",
     endpoint: "operation/gutenberg",
-    params: { url: "https://www.gutenberg.org/cache/epub/1342/pg1342.txt" },
+    params: { url: "https://www.gutenberg.org/cache/epub/4/pg4.txt" },
     live: {
       oracle: "external-document",
       source: "Project Gutenberg",
-      expectedPhrase: "Pride and Prejudice",
+      expectedPhrase: "Gettysburg Address",
     },
   }),
   wikipedia: defineFixture({

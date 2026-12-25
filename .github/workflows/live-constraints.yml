@@ -1,0 +1,60 @@
+name: Live constraint contract tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-constraint-contract-tests
+  cancel-in-progress: false
+
+jobs:
+  live-constraints:
+    name: Verify every constraint against the live API
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run live constraint tests
+        run: npm run test:e2e:live
+
+      - name: Upload live coverage and HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-constraint-results
+          path: |
+            test-results/live/coverage.json
+            test-results/live/coverage.md
+            test-results/live/fixtures/rgb-grid.png
+            playwright-live-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload live failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-constraint-failure-artifacts
+          path: test-results/live/
+          retention-days: 14
+          if-no-files-found: ignore

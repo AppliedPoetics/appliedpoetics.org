@@ -116,6 +116,9 @@ npm run test:e2e
 # Optional interactive modes
 npm run test:e2e:ui
 npm run test:e2e:headed
+
+# Run every constraint against the real API (no mocks)
+npm run test:e2e:live
 ```
 
 Tests live in `e2e/`. Traces, screenshots, and videos are retained for failures, and the HTML report is written to `playwright-report/`.
@@ -132,15 +135,25 @@ Reusable browser actions live in `e2e/support/LabPage.js`, and deterministic API
 
 The `Tests` GitHub Actions workflow runs component and browser tests on every pull request and every push to `main`. CI limits both test runners to two workers and permits two Playwright retries for transient browser failures. HTML reports are uploaded for every browser run; traces, screenshots, and videos are uploaded when a run fails. The workflow can also be started manually with **Run workflow**.
 
+### Live API contract tests
+
+`npm run test:e2e:live` runs each registered constraint through the real lab UI and real Applied Poetics API without route mocks. Tests use the canonical shared text and constraint-specific parameters, then validate the request, API response, displayed result, toast, Changes log entry, and an exact or structural result oracle. Randomized methods use invariants rather than fixed output.
+
+Color Field generates a deterministic red/green/blue PNG during setup and submits its data URL through the parameter dialog. Gutenberg and Wikipedia use controlled external sources. The suite runs sequentially without retries and validates that all 37 methods execute and pass—missing or skipped coverage is a failure.
+
+Coverage is written to `test-results/live/coverage.json` and `test-results/live/coverage.md`; the generated image is stored in `test-results/live/fixtures/`. The `Live constraint contract tests` workflow runs weekly and on manual dispatch, separately from the deterministic PR checks, and uploads these reports together with the HTML Playwright report.
+
 ## Project Structure
 
 ```text
 appliedpoetics.org/
 ├── .github/
 │   └── workflows/
-│       └── test.yml                    # Component and browser tests in CI
+│       ├── test.yml                    # Deterministic tests on PRs and main
+│       └── live-constraints.yml        # Weekly/manual live API contracts
 ├── e2e/
 │   ├── fixtures/                     # Shared source text and constraint contracts
+│   ├── live/                         # Live API tests, oracles, and coverage
 │   ├── support/                      # LabPage and API mocking helpers
 │   ├── fixtures.spec.js              # Catalog fixture completeness audit
 │   ├── constraints.spec.js           # Mocked workflow for every constraint
@@ -177,7 +190,8 @@ appliedpoetics.org/
 │       ├── constraints.js              # Constraint catalog + API mapping
 │       └── api.js                    # Fetch client for AP API
 ├── astro.config.mjs                  # Astro config (React integration)
-├── playwright.config.js              # Browser tests and Astro webServer
+├── playwright.config.js              # Deterministic browser tests and Astro webServer
+├── playwright.live.config.js         # Sequential live API tests and coverage
 ├── vitest.config.js                  # Vitest + jsdom test config
 ├── package.json
 ├── tsconfig.json
@@ -236,6 +250,7 @@ Constraint definitions (categories, parameters, descriptions) live in [`src/lib/
 | `npm run test:e2e` | Run Playwright browser tests |
 | `npm run test:e2e:ui` | Run Playwright tests in interactive UI mode |
 | `npm run test:e2e:headed` | Run Playwright tests in a visible browser |
+| `npm run test:e2e:live` | Verify every constraint against the real API |
 | `npx vite --host` | Start Vite dev server directly (useful for isolated component testing)
 
 ## Favicon Structure

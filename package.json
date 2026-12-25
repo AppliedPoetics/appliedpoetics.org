@@ -9,7 +9,8 @@
     "astro": "astro",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:headed": "playwright test --headed"
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:live": "playwright test --config=playwright.live.config.js && node e2e/live/support/verifyCoverage.js"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.11",

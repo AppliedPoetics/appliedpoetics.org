@@ -31,8 +31,8 @@ export default function ParamDialog({ constraint, onConfirm, onClose }) {
     onConfirm(payload);
   }
 
-  const titleId = `param-${constraint.id}-title`;
-  const descriptionId = `param-${constraint.id}-description`;
+  const titleId = `param-${constraint.id}-dialog-title`;
+  const descriptionId = `param-${constraint.id}-dialog-description`;
 
   return (
     <div className="ws-scrim" onMouseDown={onClose}>
@@ -50,7 +50,7 @@ export default function ParamDialog({ constraint, onConfirm, onClose }) {
         </div>
         <div className="ws-dialog__b">
           {constraint.params.map((p, i) => {
-            const inputId = `param-${constraint.id}-${p.key}`;
+            const inputId = `param-${constraint.id}-field-${p.key}`;
             return (
               <div key={p.key} style={{ marginBottom: 12 }}>
                 <label htmlFor={inputId}>{p.label}</label>

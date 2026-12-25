@@ -6,11 +6,28 @@ export async function mockConstraint(
   { result = fixture.mockResult, status = 200, error = "Mock constraint failure" } = {}
 ) {
   const requests = [];
+  const unexpectedRequests = [];
   const url = `${API_BASE}/${fixture.endpoint}`;
 
-  await page.route(url, async (route) => {
+  await page.route(`${API_BASE}/**`, async (route) => {
     const request = route.request();
+
+    if (request.url() !== url) {
+      unexpectedRequests.push({
+        url: request.url(),
+        method: request.method(),
+        body: request.postDataJSON(),
+      });
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: `Unexpected API request: ${request.url()}` }),
+      });
+      return;
+    }
+
     requests.push({
+      url: request.url(),
       method: request.method(),
       body: request.postDataJSON(),
     });
@@ -23,5 +40,5 @@ export async function mockConstraint(
     });
   });
 
-  return { requests, url };
+  return { requests, unexpectedRequests, url };
 }

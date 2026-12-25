@@ -29,7 +29,7 @@ The project began in 2014 as the *Found Poetry Review*'s "Oulipost" and has grow
 
 | Layer | Technology |
 |-------|------------|
-| Framework | [Astro](https://astro.build) 5.x (static site generation) |
+| Framework | [Astro](https://astro.build) 7.x (static site generation) |
 | UI | [React](https://react.dev) 19.x (islands architecture via `@astrojs/react`) |
 | Icons | [Lucide React](https://lucide.dev) |
 | Styling | Custom CSS design system (`design-system.css`, `lab.css`) |
@@ -40,7 +40,7 @@ The project began in 2014 as the *Found Poetry Review*'s "Oulipost" and has grow
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org) 18+ (20+ recommended)
+- [Node.js](https://nodejs.org) 22.23.4+ (required by Astro 7)
 - npm (comes with Node.js)
 
 ### Installation
@@ -101,6 +101,24 @@ Current test coverage includes:
 - `ContextMenu` — mount, selection display
 - `Button` — variants, icons, labels
 - `Icon` — name mapping, size, style props
+
+### End-to-end testing
+
+Playwright runs browser tests against the Astro development server, starting it automatically when needed.
+
+```bash
+# Install the Chromium browser used by the test suite
+npx playwright install chromium
+
+# Run browser tests
+npm run test:e2e
+
+# Optional interactive modes
+npm run test:e2e:ui
+npm run test:e2e:headed
+```
+
+Tests live in `e2e/`. Traces and screenshots are retained for failures, and the HTML report is written to `playwright-report/`.
 
 ## Project Structure
 
@@ -190,8 +208,11 @@ Constraint definitions (categories, parameters, descriptions) live in [`src/lib/
 | `npm run build` | Build production site to `./dist/` |
 | `npm run preview` | Preview the production build locally |
 | `npm run astro` | Run Astro CLI commands |
-| `npx vitest run` | Run all tests once (CI mode) |
-| `npx vitest` | Run tests in watch mode |
+| `npx vitest run` | Run all component tests once (CI mode) |
+| `npx vitest` | Run component tests in watch mode |
+| `npm run test:e2e` | Run Playwright browser tests |
+| `npm run test:e2e:ui` | Run Playwright tests in interactive UI mode |
+| `npm run test:e2e:headed` | Run Playwright tests in a visible browser |
 | `npx vite --host` | Start Vite dev server directly (useful for isolated component testing)
 
 ## Favicon Structure

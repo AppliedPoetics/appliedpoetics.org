@@ -9,6 +9,7 @@ node_modules/
 # Playwright output
 /test-results/
 /playwright-report/
+/playwright-live-report/
 /blob-report/
 /playwright/.cache/
 

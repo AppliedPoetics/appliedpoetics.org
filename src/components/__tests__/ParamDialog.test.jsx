@@ -53,6 +53,22 @@ describe("ParamDialog", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps a title parameter label associated with its input", () => {
+    const wikipedia = {
+      id: "wikipedia",
+      name: "Wikipedia",
+      desc: "Fetch an article.",
+      params: [{ key: "title", label: "Article title", default: "Oulipo" }],
+    };
+    render(<ParamDialog constraint={wikipedia} onConfirm={vi.fn()} onClose={vi.fn()} />);
+
+    expect(screen.getByRole("textbox", { name: "Article title" })).toHaveAttribute(
+      "id",
+      "param-wikipedia-field-title"
+    );
+    expect(screen.getByRole("dialog", { name: "Wikipedia" })).toBeInTheDocument();
+  });
+
   it("focuses the first input on mount", async () => {
     render(<ParamDialog constraint={constraint} onConfirm={vi.fn()} onClose={vi.fn()} />);
     await waitFor(() => {

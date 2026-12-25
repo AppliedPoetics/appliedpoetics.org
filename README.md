@@ -107,8 +107,8 @@ Current test coverage includes:
 Playwright builds the site and runs browser tests against Astro's production preview server, starting it automatically when needed.
 
 ```bash
-# Install the Chromium browser used by the test suite
-npx playwright install chromium
+# Install Chromium, Firefox, and WebKit
+npx playwright install chromium firefox webkit
 
 # Run browser tests
 npm run test:e2e
@@ -121,7 +121,7 @@ npm run test:e2e:headed
 npm run test:e2e:live
 ```
 
-Tests live in `e2e/`. Traces, screenshots, and videos are retained for failures, and the HTML report is written to `playwright-report/`.
+Tests live in `e2e/`. The deterministic suite runs all 47 tests in Chromium, Firefox, and WebKit (141 browser executions). Traces, screenshots, and videos are retained for failures, and the HTML report is written to `playwright-report/`. To run one browser, append `--project=chromium`, `--project=firefox`, or `--project=webkit` to the test command.
 
 If another checkout is already using port 4321, run the suite against an isolated server instead:
 
@@ -133,11 +133,11 @@ Reusable browser actions live in `e2e/support/LabPage.js`, and deterministic API
 
 ### Continuous integration
 
-The `Tests` GitHub Actions workflow runs component and browser tests on every pull request and every push to `main`. CI limits both test runners to two workers and permits two Playwright retries for transient browser failures. HTML reports are uploaded for every browser run; traces, screenshots, and videos are uploaded when a run fails. The workflow can also be started manually with **Run workflow**.
+The `Tests` GitHub Actions workflow runs component tests and the full Chromium, Firefox, and WebKit browser matrix on every pull request and every push to `main`. CI limits both test runners to two workers and permits two Playwright retries for transient browser failures. HTML reports are uploaded for every browser run; traces, screenshots, and videos are uploaded when a run fails. The workflow can also be started manually with **Run workflow**.
 
 ### Live API contract tests
 
-`npm run test:e2e:live` runs each registered constraint through the real lab UI and real Applied Poetics API without route mocks. Tests use the canonical shared text and constraint-specific parameters, then validate the request, API response, displayed result, toast, Changes log entry, and an exact or structural result oracle. Randomized methods use invariants rather than fixed output.
+`npm run test:e2e:live` runs each registered constraint in Chromium through the real lab UI and real Applied Poetics API without route mocks. Live tests remain Chromium-only to avoid tripling external requests. Tests use the canonical shared text and constraint-specific parameters, then validate the request, API response, displayed result, toast, Changes log entry, and an exact or structural result oracle. Randomized methods use invariants rather than fixed output.
 
 Color Field generates a deterministic red/green/blue PNG during setup and submits its data URL through the parameter dialog. Gutenberg and Wikipedia use controlled external sources. The suite runs sequentially without retries and validates that all 37 methods execute and pass—missing or skipped coverage is a failure.
 

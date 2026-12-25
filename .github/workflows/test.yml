@@ -35,8 +35,8 @@ jobs:
       - name: Run component tests
         run: npx vitest run --maxWorkers=2
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install browser binaries
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Run browser tests
         run: npm run test:e2e

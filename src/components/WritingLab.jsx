@@ -747,6 +747,7 @@ export default function WritingLab() {
                 onMouseUp={onMouseUp}
                 onScroll={handleProseScroll}
                 spellCheck={false}
+                aria-label="Document text"
                 placeholder="Start writing..."
               />
             </div>
@@ -886,6 +887,7 @@ export default function WritingLab() {
 
       {toast && (
         <div
+          role="status"
           style={{
             position: "fixed",
             bottom: 24,

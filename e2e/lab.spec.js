@@ -1,23 +1,15 @@
 import { test, expect } from "@playwright/test";
+import { SHARED_SOURCE_TEXT } from "./fixtures/sharedText.js";
+import { LabPage } from "./support/LabPage.js";
 
 test("loads the lab, accepts text, and opens the constraints palette", async ({ page }) => {
-  await page.goto("/lab");
+  const lab = new LabPage(page);
+  await lab.goto();
+  await lab.setText(SHARED_SOURCE_TEXT);
+  await lab.openPalette();
 
-  const editor = page.getByPlaceholder("Start writing...");
-  await expect(editor).toBeVisible();
+  await lab.searchConstraints("Lipogram");
+  await expect(lab.constraintOption("lipogram")).toHaveCount(1);
 
-  const sourceText = "Put a text to chance, and read what changes.";
-  await editor.fill(sourceText);
-  await expect(editor).toHaveValue(sourceText);
-
-  await page.getByRole("button", { name: /constraints/i }).click();
-
-  const search = page.getByPlaceholder(/search constraints/i);
-  await expect(search).toBeVisible();
-  await expect(search).toBeFocused();
-  await search.fill("Lipogram");
-  await expect(page.locator(".ws-pal__row")).toHaveCount(1);
-
-  await page.keyboard.press("Escape");
-  await expect(search).not.toBeVisible();
+  await lab.closePalette();
 });

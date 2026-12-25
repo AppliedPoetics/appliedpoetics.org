@@ -4,7 +4,7 @@ import Icon from "./Icon.jsx";
 
 export default function ConstraintLog({ items, onClose, onUndo, onRedo, onRemove }) {
   return (
-    <aside className="ws-log">
+    <aside className="ws-log" aria-label="Changes this session">
       <div className="ws-log__head">
         <span className="t">Changes this session</span>
         <Button variant="ghost" icon="x" onClick={onClose} />

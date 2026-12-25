@@ -120,10 +120,24 @@ npm run test:e2e:headed
 
 Tests live in `e2e/`. Traces and screenshots are retained for failures, and the HTML report is written to `playwright-report/`.
 
+If another checkout is already using port 4321, run the suite against an isolated server instead:
+
+```bash
+PLAYWRIGHT_PORT=4323 npm run test:e2e
+```
+
+Reusable browser actions live in `e2e/support/LabPage.js`, and deterministic API responses are provided by `e2e/support/mockConstraints.js`. The canonical source text and per-constraint request fixtures live in `e2e/fixtures/`. A fixture audit covers every catalog entry; live-result oracle metadata is declared for Phase 6, but these tests do not call the live API.
+
 ## Project Structure
 
 ```text
 appliedpoetics.org/
+├── e2e/
+│   ├── fixtures/                     # Shared source text and constraint contracts
+│   ├── support/                      # LabPage and API mocking helpers
+│   ├── fixtures.spec.js              # Catalog fixture completeness audit
+│   ├── harness.spec.js               # Representative request/response workflows
+│   └── lab.spec.js                   # Writing Lab smoke test
 ├── public/
 │   ├── assets/
 │   │   └── logo.png                  # AP logo (flask mark)
@@ -155,6 +169,7 @@ appliedpoetics.org/
 │       ├── constraints.js              # Constraint catalog + API mapping
 │       └── api.js                    # Fetch client for AP API
 ├── astro.config.mjs                  # Astro config (React integration)
+├── playwright.config.js              # Browser tests and Astro webServer
 ├── vitest.config.js                  # Vitest + jsdom test config
 ├── package.json
 ├── tsconfig.json

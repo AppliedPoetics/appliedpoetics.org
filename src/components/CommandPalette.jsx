@@ -40,11 +40,19 @@ export default function CommandPalette({ onRun, onClose }) {
 
   return (
     <div className="ws-scrim" onMouseDown={onClose}>
-      <div className="ws-pal" onMouseDown={(e) => e.stopPropagation()} onKeyDown={onKey}>
+      <div
+        className="ws-pal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Constraints"
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={onKey}
+      >
         <div className="ws-pal__in">
           <Icon name="search" size={19} style={{ color: "var(--fg-4)" }} />
           <input
             ref={inputRef}
+            aria-label="Search constraints"
             value={q}
             placeholder="Search constraints — lipogram, markov, sestina…"
             onChange={(e) => setQ(e.target.value)}
@@ -73,6 +81,7 @@ export default function CommandPalette({ onRun, onClose }) {
           {results.map((c, i) => (
             <div
               key={c.id}
+              data-constraint-id={c.id}
               className={`ws-pal__row${i === hl ? " hl" : ""}`}
               onMouseEnter={() => setHl(i)}
               onClick={() => onRun(c)}

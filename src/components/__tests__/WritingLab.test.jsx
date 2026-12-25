@@ -6,6 +6,17 @@ vi.mock("../../lib/api.js", () => ({
   applyConstraint: vi.fn(),
 }));
 
+vi.mock("../VoiceInput.jsx", () => ({
+  default: ({ onInsert, replaceSelection }) => (
+    <div aria-label="Mock voice input">
+      <button onClick={() => onInsert("brave new", "insert")}>
+        {replaceSelection ? "Mock replace selection" : "Mock insert transcript"}
+      </button>
+      <button onClick={() => onInsert("from recorded audio", "new")}>Mock new from transcript</button>
+    </div>
+  ),
+}));
+
 vi.mock("../../lib/docsApi.js", () => ({
   getToken: vi.fn(),
   clearToken: vi.fn(),
@@ -185,6 +196,45 @@ describe("WritingLab", () => {
       "hello",
       { letters: "e" }
     );
+  });
+
+  it("inserts a reviewed transcript at the captured cursor", async () => {
+    render(<WritingLab />);
+    await waitFor(() => document.querySelector(".ws-prose"));
+    const prose = document.querySelector(".ws-prose");
+    fireEvent.change(prose, { target: { value: "hello world" } });
+    prose.setSelectionRange(5, 5);
+
+    fireEvent.click(screen.getByRole("button", { name: /^voice$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /mock insert transcript/i }));
+
+    await waitFor(() => expect(prose).toHaveValue("hello brave new world"));
+    expect(screen.queryByLabelText("Mock voice input")).not.toBeInTheDocument();
+  });
+
+  it("replaces the selection captured before voice input opened", async () => {
+    render(<WritingLab />);
+    await waitFor(() => document.querySelector(".ws-prose"));
+    const prose = document.querySelector(".ws-prose");
+    fireEvent.change(prose, { target: { value: "hello world" } });
+    prose.setSelectionRange(0, 5);
+
+    fireEvent.click(screen.getByRole("button", { name: /^voice$/i }));
+    expect(screen.getByRole("button", { name: /mock replace selection/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /mock replace selection/i }));
+
+    await waitFor(() => expect(prose).toHaveValue("brave new world"));
+  });
+
+  it("creates a new document from a reviewed transcript", async () => {
+    render(<WritingLab />);
+    await waitFor(() => document.querySelector(".ws-prose"));
+
+    fireEvent.click(screen.getByRole("button", { name: /^voice$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /mock new from transcript/i }));
+
+    await waitFor(() => expect(document.querySelector(".ws-prose")).toHaveValue("from recorded audio"));
+    expect(document.querySelectorAll(".ws-doc")).toHaveLength(2);
   });
 
   it("handles document deletion via sidebar", async () => {

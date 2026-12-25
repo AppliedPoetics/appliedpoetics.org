@@ -34,6 +34,11 @@ describe("Button", () => {
     expect(btn).toHaveClass("ws-btn--icon");
   });
 
+  it("forwards native accessibility attributes", () => {
+    render(<Button icon="x" aria-label="Close dialog" />);
+    expect(screen.getByRole("button", { name: "Close dialog" })).toBeInTheDocument();
+  });
+
   it("passes custom className", () => {
     render(<Button className="my-btn">Go</Button>);
     const btn = screen.getByRole("button", { name: /go/i });

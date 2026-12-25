@@ -3,7 +3,7 @@ const API_BASE = "https://api.appliedpoetics.org/v1";
 export async function mockConstraint(
   page,
   fixture,
-  { result = fixture.mockResult, status = 200, error = "Mock constraint failure" } = {}
+  { result = fixture.mockResult, results, status = 200, error = "Mock constraint failure" } = {}
 ) {
   const requests = [];
   const unexpectedRequests = [];
@@ -33,10 +33,11 @@ export async function mockConstraint(
     });
 
     const successful = status >= 200 && status < 300;
+    const responseResult = results?.[requests.length - 1] ?? result;
     await route.fulfill({
       status,
       contentType: "application/json",
-      body: JSON.stringify(successful ? { result } : { error }),
+      body: JSON.stringify(successful ? { result: responseResult } : { error }),
     });
   });
 

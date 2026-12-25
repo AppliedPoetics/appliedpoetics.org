@@ -27,7 +27,7 @@ export default function ContextMenu({ pos, onRun, onMore, onClose }) {
       </div>
       <div className="ws-cmenu__list">
         {quick.map((c) => (
-          <div className="ws-cop" key={c.id} onClick={() => onRun(c)}>
+          <div className="ws-cop" key={c.id} data-context-constraint-id={c.id} onClick={() => onRun(c)}>
             <div className="ws-cop__ic"><Icon name={c.icon} size={15} /></div>
             <div className="ws-cop__tx">
               <div className="ws-cop__nm">{c.name}</div>

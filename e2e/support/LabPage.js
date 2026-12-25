@@ -9,6 +9,7 @@ export class LabPage {
     this.search = page.getByRole("textbox", { name: "Search constraints", exact: true });
     this.changesLog = page.getByRole("complementary", { name: "Changes this session", exact: true });
     this.toast = page.getByRole("status");
+    this.selectionMenu = page.locator(".ws-cmenu");
   }
 
   async goto() {
@@ -42,6 +43,19 @@ export class LabPage {
 
   constraintOption(id) {
     return this.page.locator(`[data-constraint-id="${id}"]`);
+  }
+
+  contextConstraint(id) {
+    return this.page.locator(`[data-context-constraint-id="${id}"]`);
+  }
+
+  async selectText(start, end) {
+    await this.editor.focus();
+    await this.editor.evaluate((element, offsets) => {
+      element.setSelectionRange(offsets.start, offsets.end);
+    }, { start, end });
+    await this.editor.dispatchEvent("mouseup");
+    await expect(this.selectionMenu).toBeVisible();
   }
 
   parameterDialog(constraint) {
@@ -78,14 +92,29 @@ export class LabPage {
     }
   }
 
+  async cancelParameters(constraint) {
+    const dialog = this.parameterDialog(constraint);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+  }
+
+  async undoLatest() {
+    await this.changesLog.getByRole("button", { name: "Undo to this state" }).first().click();
+  }
+
+  async redoLatest() {
+    await this.changesLog.getByRole("button", { name: "Redo this state" }).first().click();
+  }
+
   async expectToast(message) {
     await expect(this.toast).toContainText(message);
   }
 
-  async expectLogEntry(name) {
+  async expectLogEntry(name, count = 1) {
     await expect(this.changesLog).toBeVisible();
-    await expect(
-      this.changesLog.locator(".ws-logitem__nm").getByText(name, { exact: true })
-    ).toBeVisible();
+    const entries = this.changesLog.locator(".ws-logitem__nm").getByText(name, { exact: true });
+    await expect(entries).toHaveCount(count);
+    await expect(entries.first()).toBeVisible();
   }
 }

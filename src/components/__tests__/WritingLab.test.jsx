@@ -159,6 +159,34 @@ describe("WritingLab", () => {
     });
   });
 
+  it("preserves selected text through a parameter dialog", async () => {
+    applyConstraint.mockResolvedValue("CHANGED");
+    render(<WritingLab />);
+    await waitFor(() => document.querySelector(".ws-prose"));
+
+    const prose = document.querySelector(".ws-prose");
+    fireEvent.change(prose, { target: { value: "hello world" } });
+    prose.focus();
+    prose.setSelectionRange(0, 5);
+    fireEvent.mouseUp(prose);
+
+    await waitFor(() => {
+      expect(document.querySelector(".ws-cmenu")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText("Lipogram"));
+    fireEvent.click(screen.getByRole("button", { name: /run constraint/i }));
+
+    await waitFor(() => {
+      expect(prose).toHaveValue("CHANGED world");
+    });
+    expect(applyConstraint).toHaveBeenCalledWith(
+      "oulipean",
+      "lipogram",
+      "hello",
+      { letters: "e" }
+    );
+  });
+
   it("handles document deletion via sidebar", async () => {
     render(<WritingLab />);
     await waitFor(() => document.querySelector(".ws-prose"));

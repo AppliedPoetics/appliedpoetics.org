@@ -1,8 +1,72 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
 const pageTitle = "Applied Poetics — a lab for constrained writing";
-const description = "Applied Poetics is a writing space built on the Oulipo tradition and nearly a century of computational text. Bring a text; remove a letter, sort the words by length, let the digits of π decide what survives.";
+const description = "Give a text a rule and see what survives. Applied Poetics is a free writing lab with more than forty Oulipean, algorithmic, formic, and numerological constraints.";
+const ORIGINAL = `A word turns on the line
+like a tossed coin,
+and the sentence settles
+into a shape the writer
+did not intend: a rule,
+a chance, another word.`;
+const LIB = [
+  {
+    id: "lipogram",
+    name: "Lipogram",
+    cat: "Oulipean",
+    desc: "Erase every word containing a chosen letter.",
+    label: "Lipogram / −e",
+    endpoint: "oulipean/lipogram",
+    params: { letters: "e" },
+  },
+  {
+    id: "snowball",
+    name: "Snowball",
+    cat: "Oulipean",
+    desc: "Order words so each is one letter longer than the last.",
+    label: "Snowball / ascending",
+    endpoint: "oulipean/snowball",
+    params: { order: "asc" },
+  },
+  {
+    id: "markov",
+    name: "Markov",
+    cat: "Algorithmic",
+    desc: "Rebuild a passage from the words that tend to follow one another.",
+    label: "Markov / order 2",
+    endpoint: "algorithmic/markov",
+    params: { order: 2, length: 32 },
+  },
+  {
+    id: "anagram",
+    name: "Anagram",
+    cat: "Syntax",
+    desc: "Rearrange the letters within each word.",
+    label: "Anagram / each word",
+    endpoint: "syntax/anagram",
+    params: {},
+  },
+  {
+    id: "sestina",
+    name: "Sestina",
+    cat: "Formic",
+    desc: "Spin six end-words through the canonical permutation.",
+    label: "Sestina / six end-words",
+    endpoint: "formic/sestina",
+    params: {},
+  },
+  {
+    id: "nth-word",
+    name: "Nth Word",
+    cat: "Numerology",
+    desc: "Keep only every third word. Let the interval decide what remains.",
+    label: "Nth word / n = 3",
+    endpoint: "numerology/nth",
+    params: { n: 3 },
+  },
+];
 ---
+
 <BaseLayout pageTitle={pageTitle} description={description}>
   <script is:inline>
     (function() {
@@ -10,442 +74,641 @@ const description = "Applied Poetics is a writing space built on the Oulipo trad
       if (hasToken) location.replace('/lab');
     })();
   </script>
-  <!-- ===== HEADER ===== -->
-  <header class="hdr">
-    <div class="wrap hdr__in">
-      <a class="brand" href="/">
-        <img src="/assets/logo.png" alt="Applied Poetics" />
-        <span class="wm">Applied&nbsp;Poetics</span>
-      </a>
-      <nav class="nav">
-        <a href="#library">The library</a>
-        <a href="#how">How it works</a>
-        <a href="#about">About</a>
-      </nav>
-      <div class="hdr__cta">
-        <a class="btn btn--yellow" href="/lab">Start writing</a>
+
+  <div class="home-page">
+    <a class="home-skip" href="#main">Skip to the experiment</a>
+
+    <header class="home-header">
+      <div class="home-wrap home-header__inner">
+        <a class="home-brand" href="/" aria-label="Applied Poetics home">
+          <img src="/assets/logo.png" alt="" width="34" height="34" />
+          <span>Applied Poetics</span>
+        </a>
+        <nav class="home-nav" aria-label="Main navigation">
+          <a href="#index">Constraint index</a>
+          <a href="#about">About</a>
+        </nav>
+        <a class="home-lab-link" href="/lab">Enter the lab <span aria-hidden="true">↗</span></a>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- ===== HERO ===== -->
-  <section class="hero" style="padding:0">
-    <img class="hero__bg" src="/assets/logo.png" alt="" />
-    <div class="wrap hero__in">
-      <div>
-        <div class="eyebrow">A lab for constrained writing</div>
-        <h1>Take a chance <br />and read what <em>changes</em>.</h1>
-        <p class="hero__sub">
-          Applied Poetics is a writing space built on the 
-          <a href = "https://en.wikipedia.org/wiki/Oulipo" target = "_blank">OuLiPean tradition</a> 
-          and nearly a century of computational text. Bring a text; remove a letter, sort the
-          words by length, let the digits of&nbsp;π decide what survives. Inhabit
-          a space where the aleatory meets the constrained.
-        </p>
-        <div class="hero__cta">
-          <a class="btn btn--yellow" href="/lab">
-             <span class="ico" data-lucide="pen-line"></span> Start writing
-           </a>
-          <a class="btn btn--ghost-dark" href="#how">See how it works</a>
-        </div>
-        <div class="hero__meta">
-          <span>40+ constraints</span><span>·</span>
-          <span>Oulipean · algorithmic · formic</span><span>·</span>
-          <span>free &amp; open</span>
-        </div>
-      </div>
-
-      <!-- interactive demo -->
-      <div class="demo">
-        <div class="demo__bar">
-          <span class="t">Cast a constraint</span>
-          <span class="badge" id="demoBadge">original</span>
-        </div>
-        <div class="demo__text" id="demoText"></div>
-        <div class="demo__ops">
-          <button class="chip-btn" data-op="lipogram">
-            <span class="ico" data-lucide="eraser"></span> Lipogram — drop "e"
-          </button>
-          <button class="chip-btn" data-op="snowball">
-            <span class="ico" data-lucide="triangle"></span> Snowball
-          </button>
-          <button class="chip-btn" data-op="anagram">
-            <span class="ico" data-lucide="shuffle"></span> Anagram
-          </button>
-          <button class="chip-btn chip-btn--reset" data-op="reset">
-            <span class="ico" data-lucide="rotate-ccw"></span> Reset
-          </button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== MANIFESTO ===== -->
-  <section class="manifesto" id="about">
-    <div class="wrap">
-      <p>
-        The wager of constrained writing is that a constraint does not limit a text
-        but <em>casts</em> into a realm of possibilities. The machine
-        is not the author, but a peculiar collaborator.
-      </p>
-    </div>
-  </section>
-
-  <!-- ===== LIBRARY ===== -->
-  <section id="library">
-    <div class="wrap">
-      <div class="sec-head">
-        <div class="eyebrow">The constraint library</div>
-        <h2>Forty ways to engage a text</h2>
-        <p>
-          Constraints are grouped by lineage — from the OuLiPo workshop to
-          algorithms and received forms. Each runs an operation, then leaves the
-          writing to you.
-        </p>
-      </div>
-
-      <div class="cats">
-        <span class="cat">Oulipean</span>
-        <span class="cat">Grammar</span>
-        <span class="cat">Algorithmic</span>
-        <span class="cat">Formic</span>
-        <span class="cat">Numerology</span>
-        <span class="cat">Pop Culture</span>
-      </div>
-
-      <div class="grid" id="libGrid"></div>
-      <p class="lib-note">…and many more inside — Univocalism, Homophonic Translation, Pi-thon, The LOST Numbers, Travesty, Concordance.</p>
-    </div>
-  </section>
-
-  <!-- ===== HOW IT WORKS ===== -->
-  <section id="how" style="background:var(--surface);border-top:1px solid var(--line)">
-    <div class="wrap">
-      <div class="sec-head">
-        <div class="eyebrow">How it works</div>
-        <h2>Write, restrict, and take a new direction.</h2>
-      </div>
-      <div class="steps">
-        <div class="step">
-          <div class="step__n">01</div>
-          <div class="step__ic"><span class="ico" data-lucide="file-pen"></span></div>
-          <h3>Write, paste, or import</h3>
-          <p>Start from a blank page, bring a text you already have, or pull one from Wikipedia or Project Gutenberg. The writing space stays the center of the experience.</p>
-        </div>
-        <div class="step">
-          <div class="step__n">02</div>
-          <div class="step__ic"><span class="ico" data-lucide="dices"></span></div>
-          <h3>Apply an operation</h3>
-          <p>Highlight any passage and a contextual menu offers available operations; highlight a passage or change everything.</p>
-        </div>
-        <div class="step">
-          <div class="step__n">03</div>
-          <div class="step__ic"><span class="ico" data-lucide="history"></span></div>
-          <h3>Keep what changes</h3>
-          <p>Every operation lands in your Changes log. Keep it, revise it by hand, or apply a new constraint. The text remembers each turn of chance.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== CLOSING ===== -->
-  <section class="closing">
-    <div class="wrap">
-      <img class="closing__mark" src="/assets/logo.png" alt="" />
-      <h2>Bring a text. <em>Change</em> it.</h2>
-      <p>It's free; something interesting is always one operation away.</p>
-      <a class="btn btn--yellow" href="/lab">
-         <span class="ico" data-lucide="pen-line"></span> Start writing
-       </a>
-    </div>
-  </section>
-
-  <!-- ===== FOOTER ===== -->
-  <footer>
-    <div class="wrap">
-      <div class="foot__in">
-        <div class="foot">
-          <div class="foot__brand">
-            <img src="/assets/logo.png" alt="" />
-            <span class="wm-dark">Applied&nbsp;Poetics</span>
+    <main id="main">
+      <section class="home-experiment" id="experiment" aria-labelledby="home-title">
+        <div class="home-wrap home-hero">
+          <div class="home-hero__title">
+            <p class="home-kicker">A lab for constrained writing <span>/</span> Since 2014</p>
+            <h1 id="home-title">Give a text a <em>rule.</em><br />See what survives.</h1>
           </div>
-          <p>A lab for constrained writing — where chance and rule make strange, beautiful text. Built and maintained by Doug Luman.</p>
-        </div>
-        <div class="foot__col">
-          <h4>Explore</h4>
-          <a href="#library">The constraint library</a>
-          <a href="#how">How it works</a>
-          <a href="#about">About the project</a>
-          <a href="/lab">Open the lab</a>
-        </div>
-      </div>
-      <div class="foot__bottom">
-        <span><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">🄯 CC0 1.0</a></span>
-        <span>Take a chance, and read what changes.</span>
-      </div>
-    </div>
-  </footer>
-
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script is:inline>
-    /* ============================================================================
-       Applied Poetics — landing page behavior
-       ========================================================================== */
-    const LIB = [
-      { nm: "Lipogram",   cat: "Oulipean",    icon: "eraser",        ds: "Erase every word containing a chosen letter." },
-      { nm: "Snowball",   cat: "Oulipean",    icon: "triangle",      ds: "Order words so each is one letter longer than the last." },
-      { nm: "Markov",     cat: "Algorithmic", icon: "waves",         ds: "Scramble by word frequency — higher orders read more fluently." },
-      { nm: "Anagram",    cat: "Grammar",     icon: "shuffle",       ds: "Rearrange the letters within each word." },
-      { nm: "Sestina",    cat: "Formic",      icon: "rotate-3d",     ds: "Spin six end-words through the canonical permutation." },
-      { nm: "Nth Word",   cat: "Numerology",  icon: "hash",          ds: "Keep only every Nth word of the passage." },
-    ];
-
-    function renderLibrary() {
-      const grid = document.getElementById("libGrid");
-      if (!grid) return;
-      grid.innerHTML = LIB.map((c) => `
-        <div class="ccard">
-          <div class="ccard__h">
-            <div class="ccard__ic"><span class="ico" data-lucide="${c.icon}"></span></div>
-            <span class="ccard__cat">${c.cat}</span>
+          <div class="home-hero__intro">
+            <p>Remove a letter. Sort the words by length. Let an algorithm rearrange the passage. The machine proposes an operation; the writing remains yours.</p>
+            <a href="/lab">Bring your own text to the lab <span aria-hidden="true">→</span></a>
           </div>
-          <div class="ccard__nm">${c.nm}</div>
-          <div class="ccard__ds">${c.ds}</div>
-        </div>`).join("");
-    }
+        </div>
 
+        <div class="home-wrap home-workbench">
+          <div class="home-workbench__bar">
+            <span>Live experiment</span>
+            <span>One text / Six rules</span>
+          </div>
+
+          <div class="home-reading">
+            <div class="home-source-note" aria-hidden="true">
+              <span>Source <br />AP—001</span>
+              <span>Six lines</span>
+            </div>
+            <div class="home-text-stage" id="textStage" aria-busy="false">
+              <div class="home-text-meta">
+                <span id="demoLabel">Original / unconstrained</span>
+                <span id="demoStatus">Source text</span>
+              </div>
+              <p class="home-demo-text" id="demoText">{ORIGINAL}</p>
+              <p class="home-sr-only" id="demoAnnouncement" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="home-controls">
+            <span class="home-controls__label">Cast a constraint</span>
+            <div class="home-controls__buttons" role="group" aria-label="Apply a constraint to the opening text">
+              <button type="button" data-op="lipogram" aria-pressed="false">Lipogram −e</button>
+              <button type="button" data-op="snowball" aria-pressed="false">Snowball</button>
+              <button type="button" data-op="anagram" aria-pressed="false">Anagram</button>
+              <button class="home-reset" type="button" data-op="reset"><span aria-hidden="true">↺</span> Original</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="home-index" id="index" aria-labelledby="index-title">
+        <div class="home-wrap">
+          <div class="home-section-head">
+            <p class="home-section-number">01 / Index</p>
+            <h2 id="index-title">The constraint index</h2>
+            <div class="home-section-intro">
+              <p>Six ways into a text. Select any line to cast its rule on the experiment above.</p>
+              <p>More than forty constraints wait inside the writing lab.</p>
+            </div>
+          </div>
+
+          <ul class="home-categories" aria-label="Constraint lineages">
+            <li>Oulipean</li>
+            <li>Syntax</li>
+            <li>Algorithmic</li>
+            <li>Formic</li>
+            <li>Numerology</li>
+            <li>Pop culture</li>
+          </ul>
+
+          <ol class="home-constraint-list">
+            {LIB.map((constraint, index) => (
+              <li class="home-constraint-item">
+                <button
+                  class="home-constraint-row"
+                  type="button"
+                  data-op={constraint.id}
+                  aria-pressed="false"
+                  aria-label={`Try ${constraint.name} on the opening text`}
+                >
+                  <span class="home-constraint-number">{String(index + 1).padStart(2, '0')}</span>
+                  <span class="home-constraint-name">{constraint.name}</span>
+                  <span class="home-constraint-cat">{constraint.cat}</span>
+                  <span class="home-constraint-desc">{constraint.desc}</span>
+                  <span class="home-constraint-action" aria-hidden="true">Try it ↑</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+
+          <div class="home-index-foot">
+            <p>Also inside: Univocalism, Homophonic Translation, Pi-thon, The LOST Numbers, Travesty, Concordance.</p>
+            <a href="/lab">Explore all 40+ in the lab <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="home-about" id="about" aria-labelledby="about-title">
+        <div class="home-wrap home-about__grid">
+          <p class="home-section-number">02 / Colophon</p>
+          <div class="home-about__statement">
+            <img src="/assets/logo.png" alt="" width="48" height="48" />
+            <h2 id="about-title">The machine is not the author, but a <em>peculiar collaborator.</em></h2>
+          </div>
+          <div class="home-about__copy">
+            <p>Applied Poetics began in 2014 as the <em>Found Poetry Review</em>’s “Oulipost” project. It grew from a month of constrained writing into a working library of Oulipean, grammatical, algorithmic, formic, numerological, and pop-culture operations.</p>
+            <p>The project is free, open, and dedicated to the strange possibilities that appear between chance and rule.</p>
+            <a class="home-about__link" href="https://en.wikipedia.org/wiki/Oulipo" target="_blank" rel="noopener">What is Oulipo? <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="home-footer">
+      <div class="home-wrap home-footer__inner">
+        <div class="home-footer__brand">
+          <img src="/assets/logo.png" alt="" width="26" height="26" />
+          <span>Applied Poetics</span>
+        </div>
+        <p>Take a chance, and read what changes.</p>
+        <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0 <span aria-hidden="true">↗</span></a>
+      </div>
+    </footer>
+  </div>
+
+  <script define:vars={{ originalText: ORIGINAL, library: LIB }}>
     const API_BASE = "https://api.appliedpoetics.org";
-    const ORIGINAL = "A word turns on the line like a tossed coin, and the sentence settles into a shape the writer did not intend.";
+    const textEl = document.getElementById("demoText");
+    const textStage = document.getElementById("textStage");
+    const labelEl = document.getElementById("demoLabel");
+    const statusEl = document.getElementById("demoStatus");
+    const announcementEl = document.getElementById("demoAnnouncement");
+    const operationButtons = document.querySelectorAll("[data-op]");
+    let requestId = 0;
+    let controller;
 
-    /* Local fallbacks used when the API is unreachable */
-    function localLipogram(text, letter) {
-      return text.split(/\s+/)
-        .filter((w) => !w.toLowerCase().replace(/[^a-z]/g, "").includes(letter))
-        .join(" ")
-        .replace(/\s+([,.])/g, "$1");
+    function wordCount(text) {
+      return text.trim().split(/\s+/).filter(Boolean).length;
     }
+
+    function localLipogram(text) {
+      return text.split(/\s+/)
+        .filter((word) => !word.toLowerCase().replace(/[^a-z]/g, "").includes("e"))
+        .join(" ")
+        .replace(/\s+([,.:;!?])/g, "$1");
+    }
+
     function localSnowball(text) {
-      return text.replace(/[.,]/g, "").split(/\s+/)
+      return text.replace(/[.,:;!?]/g, "").split(/\s+/)
         .sort((a, b) => a.length - b.length).join(" ") + ".";
     }
+
     function localAnagram(text) {
-      return text.replace(/[a-z]+/gi, (w) => {
-        if (w.length < 4) return w;
-        const s = w.split("");
-        for (let i = s.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [s[i], s[j]] = [s[j], s[i]]; }
-        return s.join("");
+      return text.replace(/[a-z]+/gi, (word) => {
+        if (word.length < 4) return word;
+        const letters = word.split("");
+        for (let i = letters.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [letters[i], letters[j]] = [letters[j], letters[i]];
+        }
+        return letters.join("");
       });
     }
 
-    const DEMO_LOCAL = {
-      reset:    () => ORIGINAL,
-      lipogram: () => localLipogram(ORIGINAL, "e"),
-      snowball: () => localSnowball(ORIGINAL),
-      anagram:  () => localAnagram(ORIGINAL),
+    function localMarkov(text) {
+      const words = text.split(/\s+/).filter(Boolean);
+      if (words.length < 3) return text;
+      const transitions = new Map();
+      for (let i = 0; i < words.length - 2; i++) {
+        const key = `${words[i]} ${words[i + 1]}`;
+        if (!transitions.has(key)) transitions.set(key, []);
+        transitions.get(key).push(words[i + 2]);
+      }
+      const result = words.slice(0, 2);
+      while (result.length < words.length) {
+        const key = result.slice(-2).join(" ");
+        const choices = transitions.get(key);
+        if (!choices || !choices.length) break;
+        result.push(choices[Math.floor(Math.random() * choices.length)]);
+      }
+      return result.join(" ");
+    }
+
+    function localSestina(text) {
+      const lines = text.split(/\n+/).filter(Boolean);
+      const endWords = lines.map((line) => {
+        const words = line.trim().split(/\s+/);
+        return words[words.length - 1].replace(/[^a-z0-9'’-]/gi, "");
+      });
+      while (endWords.length < 6) endWords.push(endWords[endWords.length - 1] || "word");
+      let order = [0, 1, 2, 3, 4, 5];
+      const stanzas = [];
+      for (let stanza = 0; stanza < 6; stanza++) {
+        order = [order[5], order[0], order[4], order[1], order[3], order[2]];
+        stanzas.push(order.map((index) => endWords[index]).join(" "));
+      }
+      return stanzas.join("\n\n");
+    }
+
+    function localNthWord(text) {
+      return text.split(/\s+/).filter((_, index) => (index + 1) % 3 === 0).join(" ");
+    }
+
+    const fallbacks = {
+      lipogram: localLipogram,
+      snowball: localSnowball,
+      anagram: localAnagram,
+      markov: localMarkov,
+      sestina: localSestina,
+      "nth-word": localNthWord,
     };
 
-    const DEMO_API = {
-      lipogram: { label: "lipogram · −e", endpoint: "oulipean/lipogram", params: { letters: "e" } },
-      snowball: { label: "snowball",      endpoint: "oulipean/snowball", params: { order: "asc" } },
-      anagram:  { label: "anagram",       endpoint: "grammar/anagram",   params: {} },
-    };
+    function setActiveOperation(id) {
+      operationButtons.forEach((button) => {
+        if (button.dataset.op === "reset") return;
+        const active = button.dataset.op === id;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
 
-    async function callApi(endpoint, text, params) {
-      const res = await fetch(`${API_BASE}/v1/${endpoint}`, {
+    function revealText(text) {
+      textEl.textContent = text;
+      textEl.classList.remove("is-casting", "is-revealed");
+      void textEl.offsetWidth;
+      textEl.classList.add("is-revealed");
+    }
+
+    async function callApi(definition, signal) {
+      const response = await fetch(`${API_BASE}/v1/${definition.endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, ...params }),
+        body: JSON.stringify({ text: originalText, ...definition.params }),
+        signal,
       });
-      if (!res.ok) throw new Error(`API error ${res.status}`);
-      const data = await res.json();
-      return data.result ?? "";
+      if (!response.ok) throw new Error(`API error ${response.status}`);
+      const data = await response.json();
+      if (typeof data.result !== "string" || !data.result.trim()) {
+        throw new Error("The API returned no text");
+      }
+      return data.result;
     }
 
-    let demoLoading = false;
+    function resetDemo() {
+      requestId++;
+      controller?.abort();
+      controller = undefined;
+      textStage.setAttribute("aria-busy", "false");
+      revealText(originalText);
+      labelEl.textContent = "Original / unconstrained";
+      statusEl.textContent = `${wordCount(originalText)} words / source`;
+      announcementEl.textContent = "Original text restored.";
+      setActiveOperation(null);
+    }
 
-    async function setDemo(op) {
-      if (demoLoading) return;
-      const textEl = document.getElementById("demoText");
-      const badge = document.getElementById("demoBadge");
-      if (!textEl || !badge) return;
+    async function castConstraint(id, returnToExperiment = false) {
+      const definition = library.find((constraint) => constraint.id === id);
+      if (!definition) return;
 
-      if (op === "reset") {
-        textEl.style.opacity = "0";
-        setTimeout(() => {
-          textEl.textContent = ORIGINAL;
-          badge.textContent = "original";
-          textEl.style.opacity = "1";
-        }, 180);
-        document.querySelectorAll(".chip-btn").forEach((b) => b.classList.remove("active"));
-        return;
+      const thisRequest = ++requestId;
+      controller?.abort();
+      controller = new AbortController();
+
+      if (returnToExperiment) {
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        document.getElementById("experiment").scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "start",
+        });
       }
 
-      const apiDef = DEMO_API[op];
-      if (!apiDef) return;
+      setActiveOperation(id);
+      textStage.setAttribute("aria-busy", "true");
+      textEl.classList.remove("is-revealed");
+      textEl.classList.add("is-casting");
+      labelEl.textContent = `Casting ${definition.name}…`;
+      statusEl.textContent = "Applying the rule";
 
-      demoLoading = true;
-      document.querySelectorAll(".chip-btn").forEach((b) => b.disabled = true);
-      textEl.style.opacity = "0.4";
-      badge.textContent = "casting…";
-
+      let result;
+      let offline = false;
       try {
-        const result = await callApi(apiDef.endpoint, ORIGINAL, apiDef.params);
-        textEl.style.opacity = "0";
-        setTimeout(() => {
-          textEl.textContent = result;
-          badge.textContent = apiDef.label;
-          textEl.style.opacity = "1";
-        }, 180);
-        document.querySelectorAll(".chip-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.op === op);
-        });
-      } catch (err) {
-        /* Fallback to local implementation on API failure */
-        const fallback = DEMO_LOCAL[op]();
-        textEl.style.opacity = "0";
-        setTimeout(() => {
-          textEl.textContent = fallback;
-          badge.textContent = apiDef.label + " (offline)";
-          textEl.style.opacity = "1";
-        }, 180);
-        document.querySelectorAll(".chip-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.op === op);
-        });
-      } finally {
-        demoLoading = false;
-        document.querySelectorAll(".chip-btn").forEach((b) => b.disabled = false);
+        result = await callApi(definition, controller.signal);
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        result = fallbacks[id](originalText);
+        offline = true;
       }
+
+      if (thisRequest !== requestId) return;
+      revealText(result);
+      labelEl.textContent = definition.label + (offline ? " / local" : "");
+      statusEl.textContent = `${wordCount(result)} words / ${offline ? "local fallback" : "constraint applied"}`;
+      announcementEl.textContent = `${definition.name} applied. ${result}`;
+      textStage.setAttribute("aria-busy", "false");
+      controller = undefined;
     }
 
-    function initDemo() {
-      const textEl = document.getElementById("demoText");
-      if (!textEl) return;
-      textEl.textContent = ORIGINAL;
-      document.querySelectorAll(".chip-btn").forEach((b) => {
-        b.addEventListener("click", () => setDemo(b.dataset.op));
+    operationButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        if (button.dataset.op === "reset") {
+          resetDemo();
+        } else {
+          castConstraint(button.dataset.op, button.classList.contains("home-constraint-row"));
+        }
       });
-    }
-
-    document.addEventListener("DOMContentLoaded", () => {
-      renderLibrary();
-      initDemo();
-      if (window.lucide) window.lucide.createIcons();
     });
+
+    statusEl.textContent = `${wordCount(originalText)} words / source`;
   </script>
 
   <style is:global>
-    /* ---- landing page styles ---- */
     html { scroll-behavior: smooth; }
-    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
-    .ap a, .hdr a, .hero a, .manifesto a, #library a, #how a, .closing a, footer a { text-decoration: none; }
-    .hero a:not(.btn), .closing a:not(.btn) { color: var(--ap-teal); }
-    .hero a:not(.btn):hover, .closing a:not(.btn):hover { color: var(--fg-on-ink); }
-    .eyebrow { font: var(--t-mono-sm); text-transform: uppercase; letter-spacing: 0.18em; color: var(--ap-teal-deep); }
-    .hero .eyebrow { color: var(--ap-teal); }
 
-    /* buttons */
-    .btn { display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--font-sans); padding: 12px 20px; border-radius: var(--r-sm); border: 1px solid transparent; cursor: pointer; transition: all var(--dur) var(--ease); white-space: nowrap; }
-    .btn--yellow { background: var(--ap-yellow); color: var(--ap-ink); }
-    .btn--yellow:hover { background: var(--ap-yellow-deep); }
-    .btn--teal { background: var(--ap-teal); color: #F4FBFA; }
-    .btn--teal:hover { background: var(--ap-teal-deep); }
-    .btn--ghost-dark { background: transparent; color: var(--ap-yellow-deep) !important; border-color: rgba(255,255,255,0.18); }
-    .btn--ghost-dark:hover { background: rgba(255,255,255,0.07); }
-    .btn--ghost { background: transparent; color: var(--fg-2); border-color: var(--line); }
-    .btn--ghost:hover { background: var(--surface-2); color: var(--fg-1); }
-    .ico { width: 1em; height: 1em; display: inline-flex; }
-    .ico svg { width: 1em; height: 1em; stroke-width: 1.75; }
+    .home-page {
+      --home-gutter: clamp(1.25rem, 4vw, 4rem);
+      --home-max: 90rem;
+      --home-muted: #9fb6b1;
+      --home-dark-line: rgba(232, 240, 238, 0.2);
+      min-height: 100vh;
+      overflow: clip;
+      background: var(--paper);
+      color: var(--ap-ink);
+    }
 
-    /* header */
-    .hdr { position: sticky; top: 0; z-index: 50; background: rgba(2,34,34,0.92); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .hdr__in { display: flex; align-items: center; gap: 28px; height: 64px; }
-    .brand { display: flex; align-items: center; gap: 11px; }
-    .brand img { height: 30px; }
-    .brand .wm { font: 500 16px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.09em; color: #F4FBFA; }
-    .nav { display: flex; gap: 26px; margin-left: 12px; }
-    .nav a { font: 500 14px var(--font-sans); color: #B7C9C5; transition: color var(--dur) var(--ease); }
-    .nav a:hover { color: #F4FBFA; }
-    .hdr__cta { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .home-page *, .home-page *::before, .home-page *::after { box-sizing: border-box; }
+    .home-page p { max-width: none; }
+    .home-page a { text-decoration: none; }
+    .home-page button { font: inherit; }
+    .home-page button, .home-page a { -webkit-tap-highlight-color: transparent; }
+    .home-page button:focus-visible, .home-page a:focus-visible {
+      outline: 2px solid var(--ap-yellow);
+      outline-offset: 5px;
+    }
 
-    /* hero */
-    .hero { position: relative; background: var(--ap-ink); color: var(--fg-on-ink); overflow: hidden; }
-    .hero__bg { position: absolute; right: -120px; top: 50%; transform: translateY(-50%); width: 560px; opacity: 0.05; pointer-events: none; }
-    .hero__in { position: relative; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 56px; align-items: center; padding-top: 92px; padding-bottom: 100px; }
-    .hero h1 { font: 400 60px/1.06 var(--font-serif); letter-spacing: -0.015em; margin: 18px 0 0; color: #F6FBFA; text-wrap: balance; }
-    .hero h1 em { font-style: italic; color: var(--ap-yellow); }
-    .hero__sub { font: 400 19px/1.65 var(--font-serif); color: #B7C9C5; margin: 22px 0 0; max-width: 30em; }
-    .hero__cta { display: flex; gap: 12px; margin-top: 34px; }
-    .hero__meta { margin-top: 26px; font: var(--t-mono-sm); color: #839E98; display: flex; gap: 18px; flex-wrap: wrap; }
+    .home-wrap { width: min(100%, var(--home-max)); margin-inline: auto; padding-inline: var(--home-gutter); }
+    .home-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .home-skip {
+      position: fixed;
+      z-index: 100;
+      top: 0.75rem;
+      left: 0.75rem;
+      padding: 0.75rem 1rem;
+      transform: translateY(-180%);
+      background: var(--ap-yellow);
+      color: var(--ap-ink) !important;
+      font: 700 0.75rem var(--font-mono);
+    }
+    .home-skip:focus { transform: translateY(0); }
 
-    /* demo card */
-    .demo { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); overflow: hidden; }
-    .demo__bar { display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; border-bottom: 1px solid var(--line-soft); }
-    .demo__bar .t { font: var(--t-label); text-transform: uppercase; letter-spacing: 0.12em; color: var(--fg-3); }
-    .demo__bar .badge { font: var(--t-mono-sm); padding: 3px 9px; border-radius: var(--r-pill); background: var(--ap-ink); color: var(--ap-yellow); }
-    .demo__text { padding: 26px 22px; min-height: 150px; font: 400 22px/1.6 var(--font-serif); color: var(--fg-1); transition: opacity var(--dur-slow) var(--ease); }
-    .demo__ops { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 18px; }
-    .chip-btn { font: 500 13px var(--font-sans); padding: 8px 13px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--fg-2); cursor: pointer; transition: all var(--dur) var(--ease); display: inline-flex; align-items: center; gap: 7px; }
-    .chip-btn:hover { border-color: var(--ap-teal); color: var(--ap-teal-deep); background: var(--teal-tint); }
-    .chip-btn.active { background: var(--ap-ink); color: var(--ap-yellow); border-color: var(--ap-ink); }
-    .chip-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .chip-btn--reset { margin-left: auto; color: var(--fg-3); }
+    /* Header: a quiet colophon line rather than a marketing toolbar. */
+    .home-header { background: var(--ap-ink); border-bottom: 1px solid var(--home-dark-line); }
+    .home-header__inner { min-height: 5.25rem; display: flex; align-items: center; gap: 2rem; }
+    .home-brand { display: inline-flex; align-items: center; gap: 0.75rem; color: #f6fbfa !important; }
+    .home-brand img { width: 2.125rem; height: 2.125rem; object-fit: contain; }
+    .home-brand span, .home-footer__brand span {
+      font: 700 0.75rem/1.2 var(--font-mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .home-nav { display: flex; gap: 2rem; margin-left: auto; }
+    .home-nav a, .home-lab-link {
+      color: #c5d4d0 !important;
+      font: 400 0.6875rem/1.4 var(--font-mono);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .home-nav a:hover, .home-lab-link:hover { color: var(--ap-yellow) !important; }
+    .home-lab-link { margin-left: 2.25rem; color: var(--ap-yellow) !important; }
+    .home-lab-link span { display: inline-block; margin-left: 0.4rem; }
 
-    /* generic section */
-    section { padding: 96px 0; }
-    .sec-head { max-width: 720px; }
-    .sec-head h2 { font: 600 34px/1.12 var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; margin: 12px 0 0; color: var(--fg-1); }
-    .sec-head p { font: 400 19px/1.7 var(--font-serif); color: var(--fg-2); margin: 16px 0 0; }
+    /* The product performs itself: no card, screenshot, or illustration. */
+    .home-experiment { scroll-margin-top: 0; background: var(--ap-ink); color: var(--fg-on-ink); }
+    .home-hero { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.5rem; padding-top: clamp(3.5rem, 7vw, 6.5rem); padding-bottom: clamp(3.5rem, 6vw, 5.5rem); }
+    .home-hero__title { grid-column: 1 / 10; }
+    .home-kicker, .home-section-number {
+      margin: 0 0 1.75rem;
+      font: 400 0.6875rem/1.5 var(--font-mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .home-kicker { color: #8fc9be; }
+    .home-kicker span { margin-inline: 0.75rem; color: var(--ap-yellow); }
+    .home-hero h1 {
+      max-width: 9em;
+      margin: 0;
+      color: #f6fbfa;
+      font: 400 clamp(3.25rem, 6.8vw, 6.75rem)/0.98 var(--font-serif);
+      letter-spacing: -0.045em;
+      text-wrap: balance;
+    }
+    .home-hero h1 em { color: var(--ap-yellow); font-weight: 400; }
+    .home-hero__intro { grid-column: 10 / 13; align-self: end; padding-bottom: 0.5rem; }
+    .home-hero__intro p { margin: 0 0 1.75rem; color: #bfd0cc; font: 400 1.0625rem/1.65 var(--font-serif); }
+    .home-hero__intro a, .home-index-foot a, .home-about__link {
+      display: inline-flex;
+      gap: 0.75rem;
+      align-items: center;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid currentColor;
+      font: 400 0.6875rem/1.5 var(--font-mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .home-hero__intro a { color: var(--ap-yellow) !important; }
+    .home-hero__intro a:hover { color: #fff0b3 !important; }
 
-    /* manifesto band */
-    .manifesto { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; }
-    .manifesto p { font: 400 30px/1.5 var(--font-serif); color: var(--fg-1); max-width: 34em; margin: 0 auto; text-wrap: pretty; }
-    .manifesto em { font-style: italic; color: var(--ap-teal-deep); }
+    .home-workbench__bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block: 0.9rem;
+      border-top: 1px solid var(--home-dark-line);
+      border-bottom: 1px solid var(--home-dark-line);
+      color: #91aaa4;
+      font: 400 0.625rem/1.4 var(--font-mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .home-reading { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.5rem; padding-block: clamp(2.5rem, 5vw, 4.5rem); }
+    .home-source-note {
+      grid-column: 1 / 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 2rem;
+      padding-block: 0.35rem;
+      color: #77958d;
+      font: 400 0.625rem/1.7 var(--font-mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .home-text-stage { grid-column: 3 / 13; min-width: 0; }
+    .home-text-meta { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.75rem; color: #a5bdb7; font: 400 0.625rem/1.5 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; }
+    .home-text-meta span:last-child { text-align: right; }
+    .home-text-stage .home-demo-text {
+      min-height: 5.8em;
+      margin: 0;
+      color: #f6fbfa;
+      font: 400 clamp(2rem, 4.1vw, 3.75rem)/1.2 var(--font-serif);
+      letter-spacing: -0.025em;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+      transition: opacity 160ms ease;
+    }
+    .home-text-stage .home-demo-text.is-casting { opacity: 0.35; }
+    .home-text-stage .home-demo-text.is-revealed { animation: home-reveal 320ms ease-out; }
+    @keyframes home-reveal { from { opacity: 0.35; } to { opacity: 1; } }
 
-    /* library grid */
-    .cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 30px 0 36px; }
-    .cat { font: var(--t-mono-sm); text-transform: uppercase; letter-spacing: 0.08em; padding: 6px 13px; border-radius: var(--r-pill); background: var(--teal-tint); color: var(--ap-teal-deep); border: 1px solid var(--teal-tint-2); white-space: nowrap; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .ccard { background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r-md); padding: 20px; transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease); }
-    .ccard:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
-    .ccard__h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .ccard__ic { width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--ap-teal-deep); display: flex; align-items: center; justify-content: center; font-size: 18px; }
-    .ccard__cat { font: var(--t-mono-sm); text-transform: uppercase; color: var(--fg-4); }
-    .ccard__nm { font: 600 18px var(--font-sans); color: var(--fg-1); margin-bottom: 6px; }
-    .ccard__ds { font: 400 14.5px/1.55 var(--font-sans); color: var(--fg-2); }
-    .lib-note { font: var(--t-body-sm); color: var(--fg-3); margin-top: 24px; }
+    .home-controls { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.5rem; align-items: center; padding-block: 1.25rem; border-top: 1px solid var(--home-dark-line); }
+    .home-controls__label { grid-column: 1 / 3; color: #91aaa4; font: 400 0.625rem/1.4 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+    .home-controls__buttons { grid-column: 3 / 13; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 2rem; }
+    .home-controls button {
+      appearance: none;
+      padding: 0.4rem 0;
+      border: 0;
+      border-bottom: 1px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: #e1ebe8;
+      cursor: pointer;
+      font: 400 0.6875rem/1.4 var(--font-mono) !important;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .home-controls button:hover { color: var(--ap-yellow); border-bottom-color: currentColor; }
+    .home-controls button.is-active { color: var(--ap-yellow); border-bottom-color: var(--ap-yellow); }
+    .home-controls .home-reset { margin-left: auto; color: #91aaa4; }
+    .home-reset span { margin-right: 0.35rem; }
 
-    /* how it works */
-    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 44px; }
-    .step__n { font: var(--t-mono); color: var(--ap-teal-deep); }
-    .step__ic { width: 46px; height: 46px; border-radius: var(--r-md); background: var(--ap-ink); color: var(--ap-yellow); display: flex; align-items: center; justify-content: center; font-size: 22px; margin: 14px 0 16px; }
-    .step h3 { font: 600 20px var(--font-sans); margin: 0 0 8px; color: var(--fg-1); }
-    .step p { font: 400 16px/1.6 var(--font-serif); color: var(--fg-2); margin: 0; }
+    /* A working index, closer to a book's table of contents than a card grid. */
+    .home-index { padding-block: clamp(5rem, 9vw, 8.5rem); background: var(--paper); }
+    .home-section-head { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.5rem; align-items: start; }
+    .home-section-number { grid-column: 1 / 3; margin-top: 0.75rem; color: var(--ap-teal-deep); }
+    .home-section-head h2 {
+      grid-column: 3 / 9;
+      margin: 0;
+      color: var(--ap-ink);
+      font: 400 clamp(2.75rem, 5vw, 4.75rem)/1.03 var(--font-serif);
+      letter-spacing: -0.04em;
+    }
+    .home-section-intro { grid-column: 9 / 13; padding-top: 0.6rem; }
+    .home-section-intro p { margin: 0 0 1rem; color: var(--fg-2); font: 400 1rem/1.65 var(--font-serif); }
+    .home-section-intro p:last-child { margin-bottom: 0; color: var(--fg-3); font-size: 0.875rem; }
+    .home-categories {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.5rem;
+      margin: 3.5rem 0 2rem calc((100% / 12) * 2);
+      padding: 0;
+      list-style: none;
+      color: var(--ap-teal-deep);
+      font: 400 0.625rem/1.5 var(--font-mono);
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+    .home-categories li:not(:last-child)::after { content: "/"; margin-left: 1.5rem; color: #90aaa3; }
+    .home-constraint-list { margin: 0; padding: 0; border-top: 1px solid var(--ap-ink); list-style: none; }
+    .home-constraint-item { border-bottom: 1px solid var(--line); }
+    .home-constraint-row {
+      appearance: none;
+      display: grid;
+      grid-template-columns: 4rem minmax(10rem, 1.1fr) minmax(7rem, 0.7fr) minmax(18rem, 2fr) 4.5rem;
+      gap: 1.5rem;
+      align-items: center;
+      width: 100%;
+      margin: 0;
+      padding: 1.65rem 1rem;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--ap-ink);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+    .home-constraint-row:hover { background: var(--yellow-tint); }
+    .home-constraint-row.is-active { background: var(--yellow-tint); box-shadow: inset 3px 0 0 var(--ap-yellow-deep); }
+    .home-constraint-number { color: var(--fg-4); font: 400 0.6875rem/1.5 var(--font-mono); }
+    .home-constraint-name { font: 400 1.75rem/1.15 var(--font-serif); letter-spacing: -0.02em; }
+    .home-constraint-cat { color: var(--ap-teal-deep); font: 400 0.625rem/1.5 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; }
+    .home-constraint-desc { color: var(--fg-2); font: 400 0.9375rem/1.55 var(--font-sans); }
+    .home-constraint-action { justify-self: end; color: var(--fg-3); font: 400 0.625rem/1.5 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; }
+    .home-constraint-row:hover .home-constraint-action, .home-constraint-row.is-active .home-constraint-action { color: var(--ap-ink); }
+    .home-index-foot { display: flex; justify-content: space-between; gap: 2rem; align-items: start; margin-top: 2rem; }
+    .home-index-foot p { max-width: 60ch !important; margin: 0; color: var(--fg-3); font: 400 0.8125rem/1.6 var(--font-sans); }
+    .home-index-foot a { flex-shrink: 0; color: var(--ap-teal-deep) !important; }
+    .home-index-foot a:hover { color: var(--ap-ink) !important; }
 
-    /* closing cta */
-    .closing { background: var(--ap-ink); color: var(--fg-on-ink); text-align: center; }
-    .closing__mark { height: 56px; opacity: 0.95; }
-    .closing h2 { font: 400 44px/1.1 var(--font-serif); margin: 22px 0 0; color: #F6FBFA; text-wrap: balance; }
-    .closing h2 em { font-style: italic; color: var(--ap-yellow); }
-    .closing p { font: 400 18px/1.6 var(--font-serif); color: #B7C9C5; margin: 16px auto 0; max-width: 34em; }
-    .closing .btn { margin-top: 30px; }
+    /* Provenance replaces the generic manifesto and repeated closing CTA. */
+    .home-about { padding-block: clamp(4.5rem, 8vw, 7.5rem); border-top: 1px solid var(--line); background: var(--teal-tint); }
+    .home-about__grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.5rem; }
+    .home-about__statement { grid-column: 3 / 8; }
+    .home-about__statement img { width: 3rem; height: 3rem; margin-bottom: 2rem; object-fit: contain; }
+    .home-about__statement h2 { margin: 0; color: var(--ap-ink); font: 400 clamp(2rem, 3.5vw, 3.25rem)/1.16 var(--font-serif); letter-spacing: -0.03em; }
+    .home-about__statement h2 em { color: var(--ap-teal-deep); font-weight: 400; }
+    .home-about__copy { grid-column: 9 / 13; padding-top: 5.2rem; }
+    .home-about__copy p { margin: 0 0 1.25rem; color: var(--fg-2); font: 400 1rem/1.7 var(--font-serif); }
+    .home-about__link { margin-top: 1rem; color: var(--ap-teal-deep) !important; }
+    .home-about__link:hover { color: var(--ap-ink) !important; }
 
-    /* footer */
-    footer { background: var(--surface); border-top: 1px solid var(--line); padding: 56px 0 40px; }
-    .foot__in { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; }
-    .foot .wm-dark { font: 500 16px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.09em; color: var(--fg-1); }
-    .foot__brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-    .foot__brand img { height: 26px; }
-    .foot p { font: 400 15px/1.65 var(--font-serif); color: var(--fg-2); max-width: 34em; margin: 0; }
-    .foot__col h4 { font: var(--t-label); text-transform: uppercase; letter-spacing: 0.12em; color: var(--fg-3); margin: 0 0 14px; }
-    .foot__col a { display: block; font: 400 14px var(--font-sans); color: var(--fg-2); margin-bottom: 10px; transition: color var(--dur) var(--ease); }
-    .foot__col a:hover { color: var(--ap-teal-deep); }
-    .foot__bottom { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line-soft); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font: var(--t-mono-sm); color: var(--fg-4); }
+    .home-footer { background: var(--ap-ink); color: #b8cbc6; }
+    .home-footer__inner { display: flex; align-items: center; gap: 2rem; min-height: 7.5rem; }
+    .home-footer__brand { display: flex; align-items: center; gap: 0.65rem; color: #f6fbfa; }
+    .home-footer__brand img { width: 1.625rem; height: 1.625rem; object-fit: contain; }
+    .home-footer__brand span { font-size: 0.625rem; }
+    .home-footer p { margin: 0 auto; color: #b8cbc6; font: 400 0.875rem/1.5 var(--font-serif); }
+    .home-footer a { color: #b8cbc6 !important; font: 400 0.625rem/1.5 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+    .home-footer a:hover { color: var(--ap-yellow) !important; }
 
-    @media (max-width: 900px) {
-      .hero__in, .foot__in { grid-template-columns: 1fr; gap: 40px; }
-      .grid, .steps { grid-template-columns: 1fr; }
-      .hero h1 { font-size: 46px; }
-      .nav { display: none; }
+    @media (max-width: 68.75rem) {
+      .home-hero__title { grid-column: 1 / 9; }
+      .home-hero__intro { grid-column: 9 / 13; }
+      .home-section-head h2 { grid-column: 3 / 8; }
+      .home-section-intro { grid-column: 8 / 13; }
+      .home-constraint-row { grid-template-columns: 3rem 1fr 8rem 4.5rem; gap: 1rem 1.5rem; }
+      .home-constraint-name { grid-column: 2; }
+      .home-constraint-cat { grid-column: 3; }
+      .home-constraint-desc { grid-column: 2 / 4; grid-row: 2; }
+      .home-constraint-action { grid-column: 4; grid-row: 1 / 3; }
+      .home-about__statement { grid-column: 3 / 8; }
+      .home-about__copy { grid-column: 8 / 13; }
+    }
+
+    @media (max-width: 48rem) {
+      .home-header__inner { min-height: 4.5rem; gap: 1rem; }
+      .home-nav { display: none; }
+      .home-lab-link { margin-left: auto; }
+      .home-hero { grid-template-columns: 1fr; padding-top: 3.5rem; }
+      .home-hero__title, .home-hero__intro { grid-column: 1; }
+      .home-hero h1 { max-width: 12ch; font-size: clamp(3rem, 12vw, 5rem); }
+      .home-hero__intro { max-width: 32rem; padding-top: 1rem; }
+      .home-reading { grid-template-columns: 1fr; }
+      .home-source-note { grid-column: 1; flex-direction: row; padding: 0; }
+      .home-source-note span:first-child br { display: none; }
+      .home-text-stage { grid-column: 1; }
+      .home-text-stage .home-demo-text { min-height: 8em; font-size: clamp(1.875rem, 7.2vw, 3rem); }
+      .home-controls { grid-template-columns: 1fr; gap: 1rem; }
+      .home-controls__label, .home-controls__buttons { grid-column: 1; }
+      .home-controls__buttons { gap: 0.65rem 1.5rem; }
+      .home-controls .home-reset { margin-left: 0; }
+      .home-section-head, .home-about__grid { grid-template-columns: 1fr; }
+      .home-section-number, .home-section-head h2, .home-section-intro, .home-about__statement, .home-about__copy { grid-column: 1; }
+      .home-section-number { margin: 0 0 1rem; }
+      .home-section-intro { max-width: 32rem; padding-top: 1rem; }
+      .home-categories { margin: 2.5rem 0 1.5rem; }
+      .home-index-foot { flex-direction: column; }
+      .home-about__copy { max-width: 36rem; padding-top: 1rem; }
+      .home-footer__inner { flex-wrap: wrap; gap: 1rem 2rem; padding-block: 2rem; }
+      .home-footer p { order: 3; width: 100%; }
+      .home-footer a { margin-left: auto; }
+    }
+
+    @media (max-width: 34rem) {
+      .home-brand span { max-width: 7rem; }
+      .home-lab-link { font-size: 0.6rem; }
+      .home-workbench__bar span:last-child { display: none; }
+      .home-text-meta { flex-direction: column; gap: 0.35rem; }
+      .home-text-meta span:last-child { text-align: left; }
+      .home-constraint-row { grid-template-columns: 2rem 1fr auto; padding: 1.4rem 0.65rem; }
+      .home-constraint-number { grid-row: 1 / 4; align-self: start; padding-top: 0.4rem; }
+      .home-constraint-name { grid-column: 2; font-size: 1.5rem; }
+      .home-constraint-cat { grid-column: 2; grid-row: 2; }
+      .home-constraint-desc { grid-column: 2 / 4; grid-row: 3; }
+      .home-constraint-action { grid-column: 3; grid-row: 1; align-self: start; padding-top: 0.35rem; }
+      .home-categories { gap: 0.5rem 0.8rem; }
+      .home-categories li:not(:last-child)::after { margin-left: 0.8rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .home-page *, .home-page *::before, .home-page *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </BaseLayout>

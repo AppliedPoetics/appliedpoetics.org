@@ -7,6 +7,8 @@ export default function TopBar({
   words,
   chars,
   onOpenPalette,
+  onOpenVoice,
+  voiceOpen,
   onToggleLog,
   logOpen,
   lineNumbers,
@@ -45,6 +47,9 @@ export default function TopBar({
         <Button variant="ghost" icon="terminal-square" onClick={onOpenPalette} aria-label="Constraints">
           <span className="btn-lbl">Constraints</span>
           <span className="btn-kbd"><kbd style={{ font: "var(--t-mono-sm)", color: "var(--fg-4)", marginLeft: 4 }}>⌘K</kbd></span>
+        </Button>
+        <Button variant={voiceOpen ? "ink" : "ghost"} icon="mic" onClick={onOpenVoice} aria-label="Voice" aria-pressed={voiceOpen} title="Voice input">
+          <span className="btn-lbl">Voice</span>
         </Button>
         <Button
           variant={lineNumbers ? "ink" : "ghost"}

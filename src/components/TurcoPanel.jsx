@@ -12,70 +12,118 @@ import {
   humanize,
 } from "../lib/turcoForms.js";
 
-const TRUE_FALSE = [
+const TRUE_FALSE_OPTIONS = [
   { id: "true", text: "True", criteria: "The statement is correct." },
   { id: "false", text: "False", criteria: "The statement is not correct." },
 ];
 
-const CHOICE_OPTIONS = [
-  { id: "iambic", text: "Iambic", criteria: "Unstressed syllables alternate with stressed syllables, beginning unstressed." },
-  { id: "trochaic", text: "Trochaic", criteria: "Stressed syllables alternate with unstressed syllables, beginning stressed." },
-  { id: "irregular", text: "No single dominant pattern", criteria: "Neither alternating pattern accounts for the line best." },
+const STRESS_OPTIONS = [
+  { id: "iambic", text: "Iambic", criteria: "Predominantly unstressed–stressed feet." },
+  { id: "trochaic", text: "Trochaic", criteria: "Predominantly stressed–unstressed feet." },
+  { id: "anapestic", text: "Anapestic", criteria: "Predominantly two unstressed syllables followed by a stressed syllable." },
+  { id: "dactylic", text: "Dactylic", criteria: "Predominantly a stressed syllable followed by two unstressed syllables." },
+  { id: "irregular", text: "No single dominant pattern", criteria: "No single foot type accounts for the line best." },
 ];
 
-const STANDARD_OPTION_IDS = new Set(CHOICE_OPTIONS.map((option) => option.id));
+const OPEN_COUNT_PATTERNS = [
+  /^How many syllables does line ([1-9]\d*) contain\?$/i,
+  /^How many syllables are in line ([1-9]\d*)\?$/i,
+  /^How many syllables are there in line ([1-9]\d*)\?$/i,
+  /^What is the syllable count of line ([1-9]\d*)\?$/i,
+];
 
 const QUESTION_STARTERS = [
-  {
-    label: "Syllables",
-    type: "noul",
-    text: "Does line 1 contain exactly 10 syllables?",
-  },
-  {
-    label: "Stress",
-    type: "choice",
-    text: "Which stress pattern best describes line 1?",
-    options: CHOICE_OPTIONS,
-  },
-  {
-    label: "Rhyme",
-    type: "noul",
-    text: "Do lines 1 and 3 belong to the same rhyme group?",
-  },
+  { label: "Syllables", text: "Does line 1 contain exactly 10 syllables?" },
+  { label: "Count", text: "How many syllables are in line 1?" },
+  { label: "Stress", text: "Which stress pattern best describes line 1?" },
+  { label: "Rhyme", text: "Do lines 1 and 3 belong to the same rhyme group?" },
 ];
 
+function choiceOptions(labels) {
+  return labels.map((label, index) => {
+    const standard = STRESS_OPTIONS.find((option) => option.text.toLowerCase() === label.toLowerCase());
+    return {
+      id: standard?.id || (/^\d+$/.test(label) ? label : `option_${index + 1}`),
+      text: label,
+      criteria: standard?.criteria || "",
+    };
+  });
+}
+
+function bracketedChoice(question) {
+  const match = question.match(/\s*\[([^\]]+)]\s*$/);
+  if (!match) return null;
+  const text = question.slice(0, match.index).trim();
+  const labels = match[1].split(/[,|]/).map((label) => label.trim()).filter(Boolean);
+  if (!text || labels.length < 2 || labels.length > 16) return null;
+  return { type: "choice", text, options: choiceOptions(labels) };
+}
+
+function numericOptions() {
+  return Array.from({ length: 16 }, (_, index) => {
+    const count = index + 1;
+    return { id: String(count), text: String(count), criteria: `The line has ${count} syllables.` };
+  });
+}
+
+function buildQuestion(question, key) {
+  const custom = bracketedChoice(question);
+  if (custom) return { key, ...custom };
+  for (const pattern of OPEN_COUNT_PATTERNS) {
+    const match = question.match(pattern);
+    if (match) {
+      return {
+        key,
+        type: "choice",
+        text: `How many syllables are in line ${match[1]}?`,
+        options: numericOptions(),
+      };
+    }
+  }
+  if (/^(?:Which|What) stress pattern .*\?$/i.test(question)) {
+    return { key, type: "choice", text: question, options: STRESS_OPTIONS };
+  }
+  return { key, type: "noul", text: question, options: TRUE_FALSE_OPTIONS };
+}
+
+function emptyComparison() {
+  return { mode: "ask", question: "", labels: [], questionShown: false };
+}
+
 function Reading({ reading }) {
-  const { question, response, sourceTitle } = reading;
+  const { question, response } = reading;
   const prediction = response.predictions?.[0];
   if (!prediction) return null;
-  const predictedText = question.options.find((option) => option.id === prediction.predicted)?.text || prediction.predicted;
-  const probabilities = Object.entries(prediction.probabilities || {}).sort((a, b) => b[1] - a[1]);
+  const predicted = String(prediction.predicted || "Unknown");
+  const label = question.options.find((option) => option.id === prediction.predicted)?.text || predicted;
+  const answerLabel = prediction.evidence?.rule === "syllable_count" && prediction.question_type === "choice" ? `${label} syllables` : label;
+  const evidence = prediction.evidence;
+  const comparison = evidence?.stated_syllables === undefined ? "" : `; the question stated ${evidence.stated_syllables}`;
 
   return (
-    <article className="ws-turco-reading">
-      <div className="ws-turco-reading__source">Reading · {sourceTitle}</div>
-      <h3>{question.text}</h3>
-      <div className="ws-turco-reading__answer">
-        <span>Most likely</span>
-        <strong>{predictedText}</strong>
-        <b>{formatPercent(prediction.probabilities?.[prediction.predicted])}</b>
-      </div>
-      <div className="ws-turco-probabilities" aria-label="Answer probabilities">
-        {probabilities.map(([id, probability]) => {
-          const label = question.options.find((option) => option.id === id)?.text || id;
-          return (
-            <div className={`ws-turco-probability${id === prediction.predicted ? " predicted" : ""}`} key={id}>
-              <div><span>{label}</span><span>{formatPercent(probability)}</span></div>
-              <div className="ws-turco-probability__track" role="img" aria-label={`${label}: ${formatPercent(probability)}`}>
-                <span style={{ width: `${Math.max(0, Math.min(100, probability * 100))}%` }} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <p className="ws-turco-reading__note">A calibrated structural reading, not a judgment of the writing’s quality.</p>
+    <div className="ws-turco-chat-message ws-turco-chat-message--assistant ws-turco-chat-message--reading">
+      <strong className="ws-turco-chat-answer">{answerLabel} · {formatPercent(prediction.probabilities?.[prediction.predicted])}</strong>
+      {prediction.answer_source === "analyzer" && evidence ? (
+        <small className="ws-turco-chat-meta">Analyzer evidence · Line {evidence.line} has {evidence.observed_syllables} syllables{comparison}.</small>
+      ) : (
+        <small className="ws-turco-chat-meta">
+          Calibrated model reading · {Object.entries(prediction.probabilities || {}).map(([id, value]) => {
+            const text = question.options.find((option) => option.id === id)?.text || id;
+            return `${text} ${formatPercent(value)}`;
+          }).join(" · ")}
+        </small>
+      )}
       <div className="ws-turco-run" title={response.run_id}>Model run · {response.run_id || "not supplied"}</div>
-    </article>
+    </div>
+  );
+}
+
+function ChatMessage({ message }) {
+  if (message.kind === "reading") return <Reading reading={message} />;
+  return (
+    <div className={`ws-turco-chat-message ws-turco-chat-message--${message.role}${message.error ? " ws-turco-chat-message--error" : ""}`}>
+      {message.text}
+    </div>
   );
 }
 
@@ -199,9 +247,8 @@ function FormCandidate({ candidate, index, sourceTitles, onUseForm }) {
 export default function TurcoPanel({ activeDoc, documents = [], open = true, onClose, onUseForm }) {
   const [mode, setMode] = useState("read");
   const [questionText, setQuestionText] = useState("");
-  const [questionType, setQuestionType] = useState("noul");
-  const [answerOptions, setAnswerOptions] = useState(CHOICE_OPTIONS);
-  const [reading, setReading] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [comparison, setComparison] = useState(emptyComparison);
   const [readingPending, setReadingPending] = useState(false);
   const [readError, setReadError] = useState("");
   const [corpusScope, setCorpusScope] = useState("current");
@@ -211,24 +258,124 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
   const [proposalError, setProposalError] = useState("");
   const readController = useRef(null);
   const proposalController = useRef(null);
+  const messageCounter = useRef(0);
+  const chatLog = useRef(null);
 
   const writtenDocs = documents.filter((doc) => doc.content?.trim());
   const corpusDocs = corpusScope === "all" ? writtenDocs.slice(0, 32) : (activeDoc?.content?.trim() ? [activeDoc] : []);
 
-  useEffect(() => () => {
-    readController.current?.abort();
-    proposalController.current?.abort();
-  }, []);
+  function nextMessageId(prefix) {
+    messageCounter.current += 1;
+    return `${prefix}-${messageCounter.current}`;
+  }
 
-  function useStarter(starter) {
-    setQuestionText(starter.text);
-    setQuestionType(starter.type);
-    if (starter.options) setAnswerOptions(starter.options.map((option) => ({ ...option })));
+  function addMessage(message) {
+    const id = nextMessageId(message.kind || message.role);
+    setMessages((current) => [...current, { id, ...message }]);
+  }
+
+  function resetConversation() {
+    readController.current?.abort();
+    readController.current = null;
+    setReadingPending(false);
+    setComparison(emptyComparison());
+    setQuestionText("");
+    setReadError("");
+    setMessages([{
+      id: nextMessageId("assistant"),
+      kind: "assistant",
+      role: "assistant",
+      text: `You’re reading “${activeDoc?.title || "Untitled"}.” Ask a structural question, or choose Compare answers and I’ll guide you through the alternatives.`,
+    }]);
+  }
+
+  function resetComparison() {
+    setComparison(emptyComparison());
     setReadError("");
   }
 
-  function updateOption(id, field, value) {
-    setAnswerOptions((current) => current.map((option) => option.id === id ? { ...option, [field]: value } : option));
+  function beginComparisonQuestion() {
+    if (readingPending) return;
+    if (!activeDoc?.content?.trim()) {
+      setReadError("Write or paste a text in the lab before asking a question.");
+      return;
+    }
+    setComparison({ ...emptyComparison(), mode: "question" });
+    setQuestionText("");
+    setReadError("");
+    addMessage({ kind: "assistant", role: "assistant", text: "What would you like to compare? Ask your question, and I’ll collect the possible answers one at a time." });
+  }
+
+  function beginChoiceCollection(question, questionShown) {
+    setComparison({ mode: "choices", question, labels: [], questionShown });
+    setQuestionText("");
+    setReadError("");
+    if (questionShown) addMessage({ kind: "user", role: "user", text: question });
+    addMessage({ kind: "assistant", role: "assistant", text: "What answers should I choose between? Add at least two alternatives, one at a time, then choose Compare these answers." });
+  }
+
+  function addComparisonChoice(label) {
+    const duplicate = comparison.labels.some((item) => item.toLowerCase() === label.toLowerCase());
+    if (duplicate || comparison.labels.length >= 16) {
+      setReadError(duplicate ? "That alternative is already listed." : "You can compare up to 16 alternatives.");
+      return;
+    }
+    setComparison((current) => ({ ...current, labels: [...current.labels, label] }));
+    setQuestionText("");
+    setReadError("");
+  }
+
+  function finishComparison() {
+    if (readingPending || comparison.labels.length < 2) return;
+    const question = {
+      key: `lab_${Date.now()}`,
+      type: "choice",
+      text: comparison.question,
+      options: choiceOptions(comparison.labels),
+    };
+    const showUser = !comparison.questionShown;
+    resetComparison();
+    askQuestion(comparison.question, question, showUser);
+  }
+
+  function cancelComparison() {
+    const question = comparison.question;
+    resetComparison();
+    setQuestionText(question);
+    addMessage({ kind: "assistant", role: "assistant", text: "Comparison canceled. You can edit the question or start a different reading." });
+  }
+
+  function useStarter(starter) {
+    resetComparison();
+    setQuestionText(starter.text);
+    setReadError("");
+  }
+
+  async function askQuestion(question, requestQuestion, showUser = true) {
+    if (readingPending) return;
+    const poem = activeDoc.content;
+    const sourceTitle = activeDoc.title || "Untitled";
+    const controller = new AbortController();
+    readController.current?.abort();
+    readController.current = controller;
+    setReadError("");
+    if (showUser) addMessage({ kind: "user", role: "user", text: question });
+    setQuestionText("");
+    setReadingPending(true);
+
+    try {
+      const response = await askAboutWriting(poem, requestQuestion, { signal: controller.signal });
+      addMessage({ kind: "reading", role: "assistant", question: requestQuestion, response, sourceTitle });
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        addMessage({ kind: "assistant", role: "assistant", error: true, text: `I couldn’t complete that reading. ${error.message}` });
+      }
+    } finally {
+      if (readController.current === controller) {
+        setReadingPending(false);
+        readController.current = null;
+      }
+    }
   }
 
   async function handleAsk(event) {
@@ -238,45 +385,42 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
       setReadError("Write or paste a text in the lab before asking a question.");
       return;
     }
-    if (!questionText.trim()) {
-      setReadError("Write a precise structural question first.");
+    const value = questionText.trim();
+    if (!value) {
+      setReadError(comparison.mode === "choices" ? "Add an answer choice first." : "Write a precise structural question first.");
+      return;
+    }
+    if (readingPending) return;
+
+    if (comparison.mode === "question") {
+      beginChoiceCollection(value, false);
+      return;
+    }
+    if (comparison.mode === "choices") {
+      addComparisonChoice(value);
       return;
     }
 
-    const options = questionType === "noul"
-      ? TRUE_FALSE
-      : answerOptions.filter((option) => option.text.trim());
-    if (questionType !== "noul" && options.length < 2) {
-      setReadError("Add at least two possible answers so Turco can compare them.");
+    const requestQuestion = buildQuestion(value, `lab_${Date.now()}`);
+    if (requestQuestion.type === "noul" && /^(?:which|what|how)\b/i.test(value)) {
+      beginChoiceCollection(value, true);
       return;
     }
-
-    const question = {
-      key: `lab_${Date.now()}`,
-      type: questionType,
-      text: questionText.trim(),
-      options: options.map((option, index) => ({ ...option, id: option.id || `option_${index + 1}` })),
-    };
-    const sourceTitle = activeDoc.title || "Untitled";
-    const poem = activeDoc.content;
-    const controller = new AbortController();
-    readController.current?.abort();
-    readController.current = controller;
-    setReading(null);
-    setReadingPending(true);
-
-    try {
-      const response = await askAboutWriting(poem, question, { signal: controller.signal });
-      setReading({ id: question.key, question, response, sourceTitle });
-    } catch (error) {
-      if (error.name !== "AbortError") setReadError(error.message);
-    } finally {
-      if (readController.current === controller) {
-        setReadingPending(false);
-        readController.current = null;
-      }
-    }
+    await askQuestion(value, requestQuestion);
   }
+
+  useEffect(() => {
+    resetConversation();
+  }, [activeDoc?.id]);
+
+  useEffect(() => {
+    if (chatLog.current) chatLog.current.scrollTop = chatLog.current.scrollHeight;
+  }, [messages, readingPending]);
+
+  useEffect(() => () => {
+    readController.current?.abort();
+    proposalController.current?.abort();
+  }, []);
 
   function cancelReading() {
     readController.current?.abort();
@@ -328,6 +472,24 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
     setProposalPending(false);
   }
 
+  const formContent = {
+    ask: {
+      label: "Structural question",
+      placeholder: "How many syllables are in line 1?",
+      hint: "Ask a question, or use Compare answers for guided alternatives. Enter to send · Shift + Enter for a new line.",
+    },
+    question: {
+      label: "Comparison question",
+      placeholder: "Which rhyme scheme fits stanza 1?",
+      hint: "Ask what you want to compare. Turco will ask for the alternatives next.",
+    },
+    choices: {
+      label: "Add an answer choice",
+      placeholder: "For example, ABAB",
+      hint: "Add at least two alternatives, one at a time, then choose Compare these answers.",
+    },
+  }[comparison.mode];
+
   return (
     <aside className="ws-log ws-turco" hidden={!open} aria-label="Turco structural reader">
       <div className="ws-log__head ws-turco__head">
@@ -349,67 +511,74 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
 
       <div className="ws-log__scroll ws-turco__scroll">
         {mode === "read" ? (
-          <div id="turco-read-panel" role="tabpanel" aria-labelledby="turco-read-tab">
+          <div className="ws-turco__panel" id="turco-read-panel" role="tabpanel" aria-labelledby="turco-read-tab">
             <div className="ws-turco-intro">
               <p>Ask about syllables, stress, rhyme, repetition, or form in the current text.</p>
               <span>Source · {activeDoc?.title || "Untitled"} · {activeDoc?.content?.trim() ? `${activeDoc.content.trim().split(/\s+/).length} words` : "empty"}</span>
             </div>
-            <div className="ws-turco-starters" aria-label="Question starters">
-              {QUESTION_STARTERS.map((starter) => <button type="button" key={starter.label} onClick={() => useStarter(starter)}>{starter.label}</button>)}
-            </div>
-            <form className="ws-turco-question-form" onSubmit={handleAsk}>
-              <label htmlFor="turco-question">Structural question</label>
-              <textarea id="turco-question" value={questionText} onChange={(event) => setQuestionText(event.target.value)} placeholder="Does line 1 contain exactly 10 syllables?" rows={3} />
-              <label htmlFor="turco-question-type">Answer type</label>
-              <select id="turco-question-type" value={questionType} onChange={(event) => setQuestionType(event.target.value)}>
-                <option value="noul">Yes / no</option>
-                <option value="choice">Compare alternatives</option>
-                <option value="score">Ordered structural score</option>
-              </select>
-              {questionType === "noul" ? (
-                <p className="ws-turco-field-note">Turco will return separate probabilities for true and false.</p>
-              ) : (
-                <div className="ws-turco-options">
-                  <div className="ws-turco-options__head">
-                    <span>Answers &amp; criteria</span>
-                    <button type="button" disabled={answerOptions.length >= 16} onClick={() => setAnswerOptions((current) => [...current, { id: `option_${Date.now()}`, text: "", criteria: "" }])}>
-                      <Icon name="plus" size={12} /> Add answer
-                    </button>
-                  </div>
-                  <div className="ws-turco-criteria-note">
-                    <strong>Why add a criterion?</strong>
-                    <p>{questionType === "score"
-                      ? "An ordered score is only a scale when its positions are defined. Use each criterion to state the structural evidence for that score. This tells Turco how to apply your scale; it does not rate poetic quality or teach the model your preferences."
-                      : "Common patterns such as iambic and trochaic already include structural definitions. Add a criterion only when a custom alternative needs a more specific meaning. It guides this comparison only; it does not grade the writing or teach the model your preferences."}</p>
-                  </div>
-                  <p className="ws-turco-field-note">{questionType === "score" ? "List scores in order. Define what each position on your scale means." : "Edit the suggested alternatives or add your own. Criteria are needed only for custom distinctions."}</p>
-                  {answerOptions.map((option, index) => (
-                    <div className="ws-turco-option" key={option.id}>
-                      <div>
-                        <input aria-label={`Answer ${index + 1}`} value={option.text} onChange={(event) => updateOption(option.id, "text", event.target.value)} placeholder={`Answer ${index + 1}`} />
-                        <button type="button" onClick={() => setAnswerOptions((current) => current.filter((item) => item.id !== option.id))} aria-label={`Remove answer ${index + 1}`} title="Remove answer"><Icon name="x" size={13} /></button>
-                      </div>
-                      {!STANDARD_OPTION_IDS.has(option.id) && (
-                        <input aria-label={`Answer ${index + 1} criteria`} value={option.criteria} onChange={(event) => updateOption(option.id, "criteria", event.target.value)} placeholder="Structural definition (recommended)" />
-                      )}
-                    </div>
-                  ))}
+            <div className="ws-turco-chat-log" ref={chatLog} role="log" aria-live="polite" aria-relevant="additions">
+              {messages.map((message) => <ChatMessage key={message.id} message={message} />)}
+              {readingPending && (
+                <div className="ws-turco-chat-message ws-turco-chat-message--assistant" role="status">
+                  <span className="ws-voice__spinner" /> Reading the structure of “{activeDoc?.title || "Untitled"}”…
                 </div>
               )}
+            </div>
+            <div className="ws-turco-starters" aria-label="Question starters">
+              {QUESTION_STARTERS.map((starter) => <button type="button" disabled={readingPending} key={starter.label} onClick={() => useStarter(starter)}>{starter.label}</button>)}
+              <button type="button" disabled={readingPending} onClick={beginComparisonQuestion}>Compare answers</button>
+              <button type="button" onClick={resetConversation}>Clear chat</button>
+            </div>
+            {comparison.mode === "choices" && (
+              <div className="ws-turco-choice-builder">
+                <span className="ws-turco-choice-label">Your alternatives</span>
+                <div className="ws-turco-choice-list" aria-live="polite">
+                  {comparison.labels.length === 0 && <span className="ws-turco-choice-empty">No alternatives added yet</span>}
+                  {comparison.labels.map((label, index) => (
+                    <span className="ws-turco-choice-chip" key={label}>
+                      {label}
+                      <button type="button" aria-label={`Remove ${label}`} onClick={() => setComparison((current) => ({ ...current, labels: current.labels.filter((_, itemIndex) => itemIndex !== index) }))}>×</button>
+                    </span>
+                  ))}
+                </div>
+                <div className="ws-turco-choice-actions">
+                  <button className="ws-turco-choice-finish" type="button" disabled={readingPending || comparison.labels.length < 2} onClick={finishComparison}>Compare these answers</button>
+                  <button className="ws-turco-choice-cancel" type="button" onClick={cancelComparison}>Cancel</button>
+                </div>
+              </div>
+            )}
+            <form className="ws-turco-question-form" onSubmit={handleAsk}>
+              <label htmlFor="turco-question">{formContent.label}</label>
+              <textarea
+                id="turco-question"
+                value={questionText}
+                onChange={(event) => setQuestionText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.form.requestSubmit();
+                  }
+                }}
+                placeholder={formContent.placeholder}
+                rows={3}
+              />
+              <p className="ws-turco-field-note">{formContent.hint}</p>
               {readError && <div className="ws-turco-error" role="alert">{readError}</div>}
               {readingPending ? (
                 <Button variant="ghost" icon="x" onClick={cancelReading}>Cancel reading</Button>
               ) : (
-                <Button variant="primary" icon="arrow-right" type="submit">Ask Turco</Button>
+                <Button variant="primary" icon={comparison.mode === "ask" ? "arrow-right" : "plus"} type="submit">
+                  {comparison.mode === "question" ? "Continue" : comparison.mode === "choices" ? "Add" : "Ask Turco"}
+                </Button>
               )}
             </form>
-            {readingPending && <div className="ws-turco-pending" role="status"><span className="ws-voice__spinner" />Reading the structure of “{activeDoc?.title || "Untitled"}”…</div>}
-            <div className="ws-turco-results" aria-live="polite">
-              {reading && <Reading reading={reading} />}
-            </div>
+            <details className="ws-turco-guide">
+              <summary>Working with structural forms</summary>
+              <p>Forms can combine line counts, stanza lengths, syllables, stress, rhyme, and repetition. For complete custom specifications and form proposals, see the <a href="https://turco.appliedpoetics.org/docs" target="_blank" rel="noopener noreferrer">Turco API documentation</a>.</p>
+            </details>
           </div>
         ) : (
-          <div id="turco-propose-panel" role="tabpanel" aria-labelledby="turco-propose-tab">
+          <div className="ws-turco__panel" id="turco-propose-panel" role="tabpanel" aria-labelledby="turco-propose-tab">
             <div className="ws-turco-intro">
               <p>Explore new poetic forms grounded in your lab writing. Turco proposes rules, never poem text.</p>
             </div>

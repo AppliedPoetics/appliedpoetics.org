@@ -385,6 +385,16 @@ body {
 .ws-turco-intro { padding: 0; }
 .ws-turco-intro p { margin: 0 0 var(--turco-space-sm); font: 400 14px/1.55 var(--font-serif); color: var(--fg-2); }
 .ws-turco-intro span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-mono-sm); color: var(--fg-4); }
+.ws-turco__panel { display: flex; flex-direction: column; gap: var(--turco-space-lg); }
+.ws-turco-chat-log { display: flex; flex-direction: column; gap: var(--turco-space-md); min-height: 12rem; max-height: 20rem; padding-right: 4px; overflow-y: auto; }
+.ws-turco-chat-message { max-width: 92%; padding: var(--turco-space-md) 14px; border: 1px solid var(--line); border-radius: var(--r-md); color: var(--fg-1); font: 400 15px/1.55 var(--font-serif); overflow-wrap: anywhere; }
+.ws-turco-chat-message--assistant { align-self: flex-start; background: var(--surface-2); }
+.ws-turco-chat-message--user { align-self: flex-end; border-color: var(--ap-ink); background: var(--ap-ink); color: var(--fg-on-ink); }
+.ws-turco-chat-message--error { border-color: rgba(255,94,91,0.35); background: rgba(255,94,91,0.07); color: var(--ap-red, #C43E3B); }
+.ws-turco-chat-answer { display: block; color: var(--ap-teal-deep); font: 500 20px/1.3 var(--font-serif); }
+.ws-turco-chat-message--user .ws-turco-chat-answer { color: var(--ap-yellow); }
+.ws-turco-chat-meta { display: block; margin-top: 6px; color: var(--fg-3); font: var(--t-mono-sm); }
+.ws-turco-chat-message .ws-voice__spinner { display: inline-block; width: 13px; height: 13px; margin: 0 6px 0 0; vertical-align: middle; }
 .ws-turco-starters { display: flex; flex-wrap: wrap; gap: var(--turco-space-sm); }
 .ws-turco-starters button { padding: 5px 10px; border: 1px solid var(--teal-tint-2); border-radius: var(--r-pill); background: var(--teal-tint); color: var(--ap-teal-deep); font: var(--t-mono-sm); cursor: pointer; }
 .ws-turco-starters button:hover { background: var(--teal-tint-2); }
@@ -401,6 +411,22 @@ body {
 .ws-turco-criteria-note strong { display: block; margin-bottom: 4px; font: 600 12px var(--font-sans); color: var(--ap-teal-deep); }
 .ws-turco-criteria-note p { margin: 0; font: var(--t-body-sm); color: var(--fg-2); }
 .ws-turco-question-form > .ws-btn, .ws-turco-propose-form > .ws-btn { align-self: flex-start; margin-top: 0; }
+.ws-turco-choice-builder { padding: var(--turco-space-md); border: 1px solid var(--line-soft); border-radius: var(--r-md); background: var(--surface-2); }
+.ws-turco-choice-label { display: block; color: var(--fg-3); font: var(--t-label); text-transform: uppercase; letter-spacing: 0.08em; }
+.ws-turco-choice-list { display: flex; flex-wrap: wrap; gap: var(--turco-space-sm); margin-top: 10px; }
+.ws-turco-choice-empty { color: var(--fg-4); font: var(--t-body-sm); }
+.ws-turco-choice-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 6px 4px 10px; border: 1px solid var(--teal-tint-2); border-radius: var(--r-pill); background: var(--teal-tint); color: var(--ap-teal-deep); font: var(--t-body-sm); overflow-wrap: anywhere; }
+.ws-turco-choice-chip button { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--fg-3); cursor: pointer; font: 400 16px/1 var(--font-sans); }
+.ws-turco-choice-chip button:hover { background: var(--teal-tint-2); color: var(--ap-teal-deep); }
+.ws-turco-choice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--turco-space-md); margin-top: var(--turco-space-md); }
+.ws-turco-choice-finish, .ws-turco-choice-cancel { min-height: 36px; padding: 6px 10px; border-radius: var(--r-sm); cursor: pointer; font: 600 11px/1.4 var(--font-sans); }
+.ws-turco-choice-finish { border: 1px solid var(--ap-ink); background: var(--ap-ink); color: var(--ap-yellow); }
+.ws-turco-choice-finish:disabled { cursor: not-allowed; opacity: 0.45; }
+.ws-turco-choice-cancel { border: 1px solid var(--line); background: transparent; color: var(--fg-2); }
+.ws-turco-guide { color: var(--fg-3); font: var(--t-body-sm); }
+.ws-turco-guide summary { color: var(--ap-teal-deep); cursor: pointer; font: 600 12px var(--font-sans); }
+.ws-turco-guide p { margin: 10px 0 0; }
+.ws-turco-guide a { color: var(--ap-teal-deep); }
 .ws-turco-options { display: flex; flex-direction: column; gap: var(--turco-space-md); padding: var(--turco-space-md); border: 1px solid var(--line-soft); border-radius: var(--r-md); background: var(--surface-2); }
 .ws-turco-options__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 12px var(--font-sans); color: var(--fg-2); }
 .ws-turco-options__head button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border: none; border-radius: var(--r-sm); background: transparent; color: var(--ap-teal-deep); font: 600 11px var(--font-sans); cursor: pointer; }

@@ -62,8 +62,8 @@ test("asks Turco about lab writing and turns a proposed form into a new text", a
 
   await page.getByLabel("Structural question").fill("Does line 1 contain exactly 6 syllables?");
   await page.getByRole("button", { name: "Ask Turco", exact: true }).click();
-  await expect(page.locator(".ws-turco-reading__answer")).toContainText("True");
-  await expect(page.locator(".ws-turco-reading__answer")).toContainText("83%");
+  await expect(page.locator(".ws-turco-chat-answer")).toContainText("True");
+  await expect(page.locator(".ws-turco-chat-answer")).toContainText("83%");
   await expect(page.locator(".ws-turco-run")).toContainText("e2e-model-run");
 
   await page.getByRole("tab", { name: /propose forms/i }).click();

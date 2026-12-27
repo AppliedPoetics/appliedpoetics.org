@@ -22,7 +22,7 @@ The project began in 2014 as the *Found Poetry Review*'s "Oulipost" and has grow
 - **Interactive Writing Lab** — Rich text editor with contextual constraint menus, command palette (⌘K), and a persistent changes log
 - **Constraint Catalog** — Browse constraints by lineage with descriptions and live parameter dialogs
 - **Real-time API Integration** — Constraints powered by the [Applied Poetics API](https://api.appliedpoetics.org)
-- **Turco Structural Reader** — Ask typed questions about syllables, stress, rhyme, repetition, and form, with calibrated probabilities and model-run provenance
+- **Turco Structural Reader** — Chat about syllables, stress, rhyme, repetition, and form with automatic open counts, guided comparisons, calibrated probabilities, and model-run provenance
 - **Poetic Form Proposals** — Generate diverse form specifications from the current text or up to 32 lab texts, inspect feasibility and lineage evidence, and open a proposal as a new writing worksheet
 - **Responsive Design** — Built with a custom design system, works on desktop and mobile
 - **Dark Mode Favicon** — SVG favicon adapts to `prefers-color-scheme`

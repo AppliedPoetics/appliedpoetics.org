@@ -49,78 +49,117 @@ describe("TurcoPanel", () => {
     fireEvent.change(screen.getByLabelText("Structural question"), { target: { value: "Does this line contain exactly 6 syllables?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask Turco" }));
 
-    await waitFor(() => expect(screen.getByText("Most likely")).toBeInTheDocument());
+    expect(await screen.findByTitle("run-123")).toBeInTheDocument();
     expect(askAboutWriting).toHaveBeenCalledWith(
       activeDoc.content,
       expect.objectContaining({ type: "noul", text: "Does this line contain exactly 6 syllables?" }),
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
-    expect(screen.getAllByText("True").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("83%").length).toBeGreaterThan(0);
+    expect(screen.getByText("True · 83%")).toBeInTheDocument();
+    expect(screen.getByText(/Calibrated model reading/)).toBeInTheDocument();
     expect(screen.getByTitle("run-123")).toBeInTheDocument();
   });
 
-  it("keeps only the latest answer instead of building a reading history", async () => {
-    askAboutWriting
-      .mockResolvedValueOnce({
-        run_id: "run-first",
-        predictions: [{ question_key: "q", question_type: "noul", predicted: "true", probabilities: { true: 0.83, false: 0.17 } }],
-      })
-      .mockResolvedValueOnce({
-        run_id: "run-second",
-        predictions: [{ question_key: "q", question_type: "noul", predicted: "false", probabilities: { true: 0.28, false: 0.72 } }],
-      });
-    render(<TurcoPanel activeDoc={activeDoc} documents={[activeDoc]} onClose={vi.fn()} onUseForm={vi.fn()} />);
-
-    const questionInput = screen.getByLabelText("Structural question");
-    fireEvent.change(questionInput, { target: { value: "First structural question?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ask Turco" }));
-    expect(await screen.findByTitle("run-first")).toBeInTheDocument();
-
-    fireEvent.change(questionInput, { target: { value: "Second structural question?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ask Turco" }));
-    expect(await screen.findByTitle("run-second")).toBeInTheDocument();
-
-    expect(document.querySelectorAll(".ws-turco-reading")).toHaveLength(1);
-    expect(screen.queryByText("First structural question?")).not.toBeInTheDocument();
-    expect(screen.queryByTitle("run-first")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Second structural question?" })).toBeInTheDocument();
-  });
-
-  it("uses built-in definitions for standard options and optional criteria for custom ones", async () => {
+  it("guides open comparisons interactively before sending choices", async () => {
     askAboutWriting.mockResolvedValue({
       run_id: "run-choice",
-      predictions: [{ question_key: "q", question_type: "choice", predicted: "iambic", probabilities: { iambic: 0.62, trochaic: 0.25, irregular: 0.13 } }],
+      predictions: [{ question_key: "q", question_type: "choice", predicted: "option_1", probabilities: { option_1: 0.71, option_2: 0.29 } }],
     });
     render(<TurcoPanel activeDoc={activeDoc} documents={[activeDoc]} onClose={vi.fn()} onUseForm={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Stress" }));
 
-    expect(screen.getByLabelText("Answer 1")).toHaveValue("Iambic");
-    expect(screen.getByLabelText("Answer 2")).toHaveValue("Trochaic");
-    expect(screen.getByText("Why add a criterion?")).toBeInTheDocument();
-    expect(screen.getByText(/common patterns such as iambic and trochaic/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Answer 1 criteria")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Answer 2 criteria")).not.toBeInTheDocument();
-
+    fireEvent.change(screen.getByLabelText("Structural question"), { target: { value: "Which rhyme scheme fits stanza 1?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask Turco" }));
+    expect(await screen.findByText(/What answers should I choose between/)).toBeInTheDocument();
+    expect(askAboutWriting).not.toHaveBeenCalled();
 
-    await waitFor(() => expect(askAboutWriting).toHaveBeenCalled());
+    fireEvent.change(screen.getByLabelText("Add an answer choice"), { target: { value: "ABAB" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add", exact: true }));
+    expect(screen.getByRole("button", { name: "Compare these answers" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Add an answer choice"), { target: { value: "AABB" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add", exact: true }));
+    expect(screen.getByRole("button", { name: "Compare these answers" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Compare these answers" }));
+    expect(await screen.findByTitle("run-choice")).toBeInTheDocument();
+    expect(askAboutWriting).toHaveBeenCalledTimes(1);
     const [, question] = askAboutWriting.mock.calls[0];
     expect(question.type).toBe("choice");
-    expect(question.options).toHaveLength(3);
-    expect(question.options[0]).toMatchObject({ id: "iambic", text: "Iambic", criteria: expect.stringContaining("Unstressed") });
-    expect(question.options[1]).toMatchObject({ id: "trochaic", criteria: expect.stringContaining("Stressed") });
-    expect(await screen.findByText("run-choice", { exact: false })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /add answer/i }));
-    expect(screen.getByLabelText("Answer 4 criteria")).toBeInTheDocument();
+    expect(question.text).toBe("Which rhyme scheme fits stanza 1?");
+    expect(question.options.map((option) => option.text)).toEqual(["ABAB", "AABB"]);
+    expect(screen.getByText("ABAB · 71%")).toBeInTheDocument();
+    expect(screen.getAllByText("Which rhyme scheme fits stanza 1?")).toHaveLength(1);
   });
 
-  it("explains why an ordered structural score needs definitions", () => {
+  it("guides standard comparisons with built-in stress definitions", async () => {
+    askAboutWriting.mockResolvedValue({
+      run_id: "run-choice",
+      predictions: [{ question_key: "q", question_type: "choice", predicted: "iambic", probabilities: { iambic: 0.62, trochaic: 0.38 } }],
+    });
     render(<TurcoPanel activeDoc={activeDoc} documents={[activeDoc]} onClose={vi.fn()} onUseForm={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("Answer type"), { target: { value: "score" } });
-    expect(screen.getByText(/ordered score is only a scale when its positions are defined/i)).toBeInTheDocument();
-    expect(screen.getByText(/does not rate poetic quality or teach the model your preferences/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Compare answers" }));
+
+    fireEvent.change(screen.getByLabelText("Comparison question"), { target: { value: "Which stress pattern best describes line 1?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.change(screen.getByLabelText("Add an answer choice"), { target: { value: "Iambic" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add", exact: true }));
+    fireEvent.change(screen.getByLabelText("Add an answer choice"), { target: { value: "Trochaic" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Compare these answers" }));
+
+    expect(await screen.findByTitle("run-choice")).toBeInTheDocument();
+    const [, question] = askAboutWriting.mock.calls[0];
+    expect(question.type).toBe("choice");
+    expect(question.options).toHaveLength(2);
+    expect(question.options[0]).toMatchObject({ id: "iambic", text: "Iambic", criteria: expect.stringContaining("unstressed") });
+    expect(question.options[1]).toMatchObject({ id: "trochaic", criteria: expect.stringContaining("stressed") });
+    expect(screen.getByText("Iambic · 62%")).toBeInTheDocument();
+  });
+
+  it("turns open syllable-count questions into numeric choices", async () => {
+    askAboutWriting.mockResolvedValue({
+      run_id: "run-count",
+      predictions: [{
+        question_key: "q",
+        question_type: "choice",
+        predicted: "16",
+        probabilities: { "15": 0, "16": 1 },
+        answer_source: "analyzer",
+        evidence: { rule: "syllable_count", line: 1, observed_syllables: 16 },
+      }],
+    });
+    render(<TurcoPanel activeDoc={activeDoc} documents={[activeDoc]} onClose={vi.fn()} onUseForm={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Structural question"), { target: { value: "How many syllables are in line 1?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask Turco" }));
+
+    expect(await screen.findByTitle("run-count")).toBeInTheDocument();
+    const [, question] = askAboutWriting.mock.calls[0];
+    expect(question.type).toBe("choice");
+    expect(question.options).toHaveLength(16);
+    expect(screen.getByText("16 syllables · 100%")).toBeInTheDocument();
+    expect(screen.getByText(/Line 1 has 16 syllables/)).toBeInTheDocument();
+  });
+
+  it("resets conversations on document changes and on Clear chat", async () => {
+    askAboutWriting.mockResolvedValue({
+      run_id: "run-reading",
+      predictions: [{ question_key: "q", question_type: "noul", predicted: "true", probabilities: { true: 0.83, false: 0.17 } }],
+    });
+    const { rerender } = render(<TurcoPanel activeDoc={activeDoc} documents={[activeDoc, otherDoc]} onClose={vi.fn()} onUseForm={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Structural question"), { target: { value: "Does this poem have 6 syllables?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask Turco" }));
+    expect(await screen.findByTitle("run-reading")).toBeInTheDocument();
+
+    rerender(<TurcoPanel activeDoc={otherDoc} documents={[activeDoc, otherDoc]} onClose={vi.fn()} onUseForm={vi.fn()} />);
+    expect(screen.queryByTitle("run-reading")).not.toBeInTheDocument();
+    expect(screen.queryByText("Does this poem have 6 syllables?")).not.toBeInTheDocument();
+    expect(screen.getByText(/You’re reading “Second poem.”/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Structural question"), { target: { value: "Does this poem have 6 syllables?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask Turco" }));
+    expect(await screen.findByTitle("run-reading")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear chat" }));
+    expect(screen.queryByTitle("run-reading")).not.toBeInTheDocument();
+    expect(screen.queryByText("Does this poem have 6 syllables?")).not.toBeInTheDocument();
   });
 
   it("requires writing before sending a reading", async () => {

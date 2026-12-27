@@ -149,6 +149,19 @@ describe("WritingLab", () => {
     expect(screen.queryByText(/changes this session/i)).not.toBeInTheDocument();
   });
 
+  it("opens Turco as a mutually exclusive workspace rail", async () => {
+    render(<WritingLab />);
+    await waitFor(() => document.querySelector(".ws-prose"));
+
+    fireEvent.click(screen.getByRole("button", { name: /^turco$/i }));
+    expect(screen.getByText(/structural reader & form proposer/i)).toBeInTheDocument();
+    expect(document.querySelector(".ws-app")).toHaveClass("turco-open");
+
+    fireEvent.click(screen.getByRole("button", { name: /changes/i }));
+    expect(document.querySelector(".ws-turco")).not.toBeVisible();
+    expect(screen.getByText(/changes this session/i)).toBeInTheDocument();
+  });
+
   it("calls applyConstraint via command palette selection", async () => {
     applyConstraint.mockResolvedValue({ result: "transformed" });
     render(<WritingLab />);

@@ -9,8 +9,10 @@ import RevisionLog from "./RevisionLog.jsx";
 import RevisionViewer from "./RevisionViewer.jsx";
 import AuthModal from "./AuthModal.jsx";
 import VoiceInput from "./VoiceInput.jsx";
+import TurcoPanel from "./TurcoPanel.jsx";
 import Icon from "./Icon.jsx";
 import { SEED_PROSE } from "../lib/constraints.js";
+import { formToDocument } from "../lib/turcoForms.js";
 import { applyConstraint as callApiConstraint } from "../lib/api.js";
 import {
   getToken,
@@ -85,6 +87,7 @@ export default function WritingLab() {
   const [paramFor, setParamFor] = useState(null);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [voiceTarget, setVoiceTarget] = useState(null);
+  const [turcoOpen, setTurcoOpen] = useState(false);
   const [restorePrompt, setRestorePrompt] = useState(null);
   const [deletePrompt, setDeletePrompt] = useState(null);
   const [toast, setToast] = useState(null);
@@ -323,7 +326,39 @@ export default function WritingLab() {
     setPalette(false);
     setLogOpen(false);
     setRevOpen(false);
+    setTurcoOpen(false);
     setSideOpen(false);
+  }
+
+  function handleOpenTurco() {
+    setTurcoOpen((open) => !open);
+    setMenu(null);
+    setPalette(false);
+    setLogOpen(false);
+    setRevOpen(false);
+    setVoiceOpen(false);
+    setVoiceTarget(null);
+    setSideOpen(false);
+  }
+
+  function handleUseForm(candidate, index, sourceTitles) {
+    const worksheet = formToDocument(candidate, index, sourceTitles);
+    const id = `local_${Date.now()}`;
+    const newDoc = {
+      id,
+      title: worksheet.title,
+      content: worksheet.content,
+      words: worksheet.content.trim() ? worksheet.content.trim().split(/\s+/).length : 0,
+      chars: worksheet.content.length,
+      edited: "just now",
+      dirty: true,
+    };
+    setDocs((prev) => [newDoc, ...prev]);
+    setActiveId(id);
+    setTurcoOpen(false);
+    setMenu(null);
+    setToast("Form added as a new writing text");
+    setTimeout(() => setToast(null), 2500);
   }
 
   function handleVoiceInsert(transcript, destination = "insert") {
@@ -741,7 +776,7 @@ export default function WritingLab() {
 
   /* ── render ────────────────────────────────────────────────────────── */
   return (
-    <div className={`ws-app${logOpen || revOpen ? " rail-open" : ""}${sideOpen ? " side-open" : ""}${sidePinned ? " side-pinned" : ""}`}>
+    <div className={`ws-app${logOpen || revOpen ? " rail-open" : ""}${turcoOpen ? " turco-open" : ""}${sideOpen ? " side-open" : ""}${sidePinned ? " side-pinned" : ""}`}>
       <Sidebar
         docs={docs}
         activeId={activeId}
@@ -769,14 +804,16 @@ export default function WritingLab() {
           onOpenPalette={() => setPalette(true)}
           onOpenVoice={handleOpenVoice}
           voiceOpen={voiceOpen}
-          onToggleLog={() => { setLogOpen((o) => !o); setRevOpen(false); setSideOpen(false); }}
+          onOpenTurco={handleOpenTurco}
+          turcoOpen={turcoOpen}
+          onToggleLog={() => { setLogOpen((o) => !o); setRevOpen(false); setTurcoOpen(false); setSideOpen(false); }}
           onToggleLineNumbers={() => setLineNumbers((n) => !n)}
-          onToggleRevisions={() => { setRevOpen((o) => !o); setLogOpen(false); setSideOpen(false); }}
+          onToggleRevisions={() => { setRevOpen((o) => !o); setLogOpen(false); setTurcoOpen(false); setSideOpen(false); }}
           revOpen={revOpen}
           onSave={handleSave}
           saving={saving}
           sidePinned={sidePinned}
-          onToggleSide={() => { setSideOpen((o) => !o); setLogOpen(false); setRevOpen(false); }}
+          onToggleSide={() => { setSideOpen((o) => !o); setLogOpen(false); setRevOpen(false); setTurcoOpen(false); }}
         />
 
         {voiceOpen && (
@@ -869,6 +906,14 @@ export default function WritingLab() {
       </div>
 
       {logOpen && <ConstraintLog items={log} onClose={() => setLogOpen(false)} onUndo={handleUndo} onRedo={handleRedo} onRemove={handleRemoveLogEntry} />}
+
+      <TurcoPanel
+        activeDoc={activeDoc}
+        documents={docs}
+        open={turcoOpen}
+        onClose={() => setTurcoOpen(false)}
+        onUseForm={handleUseForm}
+      />
 
       {revOpen && (
         <RevisionLog

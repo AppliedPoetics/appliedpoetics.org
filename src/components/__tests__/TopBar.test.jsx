@@ -77,6 +77,32 @@ describe("TopBar", () => {
     expect(onOpenVoice).toHaveBeenCalledTimes(1);
   });
 
+  it("calls onOpenTurco when the structural reader button is clicked", () => {
+    const onOpenTurco = vi.fn();
+    render(
+      <TopBar
+        title="T"
+        words={0}
+        chars={0}
+        onOpenPalette={vi.fn()}
+        onOpenTurco={onOpenTurco}
+        turcoOpen={false}
+        onToggleLog={vi.fn()}
+        logOpen={false}
+        lineNumbers={false}
+        onToggleLineNumbers={vi.fn()}
+        onToggleRevisions={vi.fn()}
+        revOpen={false}
+        onSave={vi.fn()}
+        saving={false}
+        sidePinned={false}
+        onToggleSide={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^turco$/i }));
+    expect(onOpenTurco).toHaveBeenCalledTimes(1);
+  });
+
   it("calls onSave when save button clicked", () => {
     const onSave = vi.fn();
     render(

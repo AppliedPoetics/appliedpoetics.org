@@ -60,21 +60,39 @@ describe("TurcoPanel", () => {
     expect(screen.getByTitle("run-123")).toBeInTheDocument();
   });
 
-  it("sends alternative answers and their structural criteria", async () => {
+  it("starts alternatives blank and sends the user's own structural criteria", async () => {
     askAboutWriting.mockResolvedValue({
       run_id: "run-choice",
-      predictions: [{ question_key: "q", question_type: "choice", predicted: "iambic", probabilities: { iambic: 0.62, trochaic: 0.25, irregular: 0.13 } }],
+      predictions: [{ question_key: "q", question_type: "choice", predicted: "option_1", probabilities: { option_1: 0.72, option_2: 0.28 } }],
     });
     render(<TurcoPanel activeDoc={activeDoc} documents={[activeDoc]} onClose={vi.fn()} onUseForm={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Stress" }));
+
+    expect(screen.getByLabelText("Answer 1")).toHaveValue("");
+    expect(screen.getByLabelText("Answer 2")).toHaveValue("");
+    expect(screen.getByText("Why add a criterion?")).toBeInTheDocument();
+    expect(screen.getByText(/what each answer means before it can compare them/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Answer 1"), { target: { value: "Alternating stress" } });
+    fireEvent.change(screen.getByLabelText("Answer 1 criteria"), { target: { value: "Unstressed and stressed syllables alternate." } });
+    fireEvent.change(screen.getByLabelText("Answer 2"), { target: { value: "Irregular stress" } });
+    fireEvent.change(screen.getByLabelText("Answer 2 criteria"), { target: { value: "No single alternating pattern covers the line." } });
     fireEvent.click(screen.getByRole("button", { name: "Ask Turco" }));
 
     await waitFor(() => expect(askAboutWriting).toHaveBeenCalled());
     const [, question] = askAboutWriting.mock.calls[0];
     expect(question.type).toBe("choice");
-    expect(question.options).toHaveLength(3);
-    expect(question.options[0]).toMatchObject({ id: "iambic", text: "Iambic", criteria: expect.stringContaining("Unstressed") });
+    expect(question.options).toHaveLength(2);
+    expect(question.options[0]).toMatchObject({ id: "option_1", text: "Alternating stress", criteria: "Unstressed and stressed syllables alternate." });
+    expect(question.options[1]).toMatchObject({ id: "option_2", text: "Irregular stress" });
     expect(await screen.findByText("run-choice", { exact: false })).toBeInTheDocument();
+  });
+
+  it("explains why an ordered structural score needs definitions", () => {
+    render(<TurcoPanel activeDoc={activeDoc} documents={[activeDoc]} onClose={vi.fn()} onUseForm={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Answer type"), { target: { value: "score" } });
+    expect(screen.getByText(/ordered score is only a scale when its positions are defined/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not rate poetic quality or teach the model your preferences/i)).toBeInTheDocument();
   });
 
   it("requires writing before sending a reading", async () => {

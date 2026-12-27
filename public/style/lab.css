@@ -397,6 +397,9 @@ body {
 .ws-turco-question-form textarea:focus, .ws-turco-question-form select:focus, .ws-turco-propose-form select:focus,
 .ws-turco-option input:focus, .ws-turco-settings input:focus { border-color: var(--ap-teal); outline: 2px solid var(--ap-yellow); outline-offset: 1px; }
 .ws-turco-field-note { margin: -2px 0 2px; font: var(--t-body-sm); color: var(--fg-3); }
+.ws-turco-criteria-note { padding: 9px 10px; border-left: 2px solid var(--ap-teal); border-radius: 0 var(--r-sm) var(--r-sm) 0; background: var(--teal-tint); }
+.ws-turco-criteria-note strong { display: block; margin-bottom: 4px; font: 600 12px var(--font-sans); color: var(--ap-teal-deep); }
+.ws-turco-criteria-note p { margin: 0; font: var(--t-body-sm); color: var(--fg-2); }
 .ws-turco-question-form > .ws-btn, .ws-turco-propose-form > .ws-btn { align-self: flex-start; margin-top: 3px; }
 .ws-turco-options { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line-soft); border-radius: var(--r-md); background: var(--surface-2); }
 .ws-turco-options__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 12px var(--font-sans); color: var(--fg-2); }

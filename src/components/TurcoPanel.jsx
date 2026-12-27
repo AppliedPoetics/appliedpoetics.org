@@ -17,12 +17,13 @@ const TRUE_FALSE = [
   { id: "false", text: "False", criteria: "The statement is not correct." },
 ];
 
-function emptyAnswerOptions() {
-  return [
-    { id: "option_1", text: "", criteria: "" },
-    { id: "option_2", text: "", criteria: "" },
-  ];
-}
+const CHOICE_OPTIONS = [
+  { id: "iambic", text: "Iambic", criteria: "Unstressed syllables alternate with stressed syllables, beginning unstressed." },
+  { id: "trochaic", text: "Trochaic", criteria: "Stressed syllables alternate with unstressed syllables, beginning stressed." },
+  { id: "irregular", text: "No single dominant pattern", criteria: "Neither alternating pattern accounts for the line best." },
+];
+
+const STANDARD_OPTION_IDS = new Set(CHOICE_OPTIONS.map((option) => option.id));
 
 const QUESTION_STARTERS = [
   {
@@ -34,6 +35,7 @@ const QUESTION_STARTERS = [
     label: "Stress",
     type: "choice",
     text: "Which stress pattern best describes line 1?",
+    options: CHOICE_OPTIONS,
   },
   {
     label: "Rhyme",
@@ -198,8 +200,8 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
   const [mode, setMode] = useState("read");
   const [questionText, setQuestionText] = useState("");
   const [questionType, setQuestionType] = useState("noul");
-  const [answerOptions, setAnswerOptions] = useState(emptyAnswerOptions);
-  const [readings, setReadings] = useState([]);
+  const [answerOptions, setAnswerOptions] = useState(CHOICE_OPTIONS);
+  const [reading, setReading] = useState(null);
   const [readingPending, setReadingPending] = useState(false);
   const [readError, setReadError] = useState("");
   const [corpusScope, setCorpusScope] = useState("current");
@@ -221,6 +223,7 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
   function useStarter(starter) {
     setQuestionText(starter.text);
     setQuestionType(starter.type);
+    if (starter.options) setAnswerOptions(starter.options.map((option) => ({ ...option })));
     setReadError("");
   }
 
@@ -259,11 +262,12 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
     const controller = new AbortController();
     readController.current?.abort();
     readController.current = controller;
+    setReading(null);
     setReadingPending(true);
 
     try {
       const response = await askAboutWriting(poem, question, { signal: controller.signal });
-      setReadings((current) => [{ id: question.key, question, response, sourceTitle }, ...current].slice(0, 8));
+      setReading({ id: question.key, question, response, sourceTitle });
     } catch (error) {
       if (error.name !== "AbortError") setReadError(error.message);
     } finally {
@@ -376,16 +380,18 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
                     <strong>Why add a criterion?</strong>
                     <p>{questionType === "score"
                       ? "An ordered score is only a scale when its positions are defined. Use each criterion to state the structural evidence for that score. This tells Turco how to apply your scale; it does not rate poetic quality or teach the model your preferences."
-                      : "Turco needs to know what each answer means before it can compare them. A criterion supplies that meaning as observable structure. It guides this comparison only; it does not grade the writing or teach the model your preferences."}</p>
+                      : "Common patterns such as iambic and trochaic already include structural definitions. Add a criterion only when a custom alternative needs a more specific meaning. It guides this comparison only; it does not grade the writing or teach the model your preferences."}</p>
                   </div>
-                  <p className="ws-turco-field-note">{questionType === "score" ? "List scores in order. Define what each position on your scale means." : "Enter your own alternatives. Define each one so the comparison is precise."}</p>
+                  <p className="ws-turco-field-note">{questionType === "score" ? "List scores in order. Define what each position on your scale means." : "Edit the suggested alternatives or add your own. Criteria are needed only for custom distinctions."}</p>
                   {answerOptions.map((option, index) => (
                     <div className="ws-turco-option" key={option.id}>
                       <div>
                         <input aria-label={`Answer ${index + 1}`} value={option.text} onChange={(event) => updateOption(option.id, "text", event.target.value)} placeholder={`Answer ${index + 1}`} />
                         <button type="button" onClick={() => setAnswerOptions((current) => current.filter((item) => item.id !== option.id))} aria-label={`Remove answer ${index + 1}`} title="Remove answer"><Icon name="x" size={13} /></button>
                       </div>
-                      <input aria-label={`Answer ${index + 1} criteria`} value={option.criteria} onChange={(event) => updateOption(option.id, "criteria", event.target.value)} placeholder="Structural definition (recommended)" />
+                      {!STANDARD_OPTION_IDS.has(option.id) && (
+                        <input aria-label={`Answer ${index + 1} criteria`} value={option.criteria} onChange={(event) => updateOption(option.id, "criteria", event.target.value)} placeholder="Structural definition (recommended)" />
+                      )}
                     </div>
                   ))}
                 </div>
@@ -399,7 +405,7 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
             </form>
             {readingPending && <div className="ws-turco-pending" role="status"><span className="ws-voice__spinner" />Reading the structure of “{activeDoc?.title || "Untitled"}”…</div>}
             <div className="ws-turco-results" aria-live="polite">
-              {readings.map((reading) => <Reading key={reading.id} reading={reading} />)}
+              {reading && <Reading reading={reading} />}
             </div>
           </div>
         ) : (

@@ -99,7 +99,9 @@ describe("TopBar", () => {
         onToggleSide={vi.fn()}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: /^turco$/i }));
+    const button = screen.getByRole("button", { name: /^turco$/i });
+    expect(button.querySelector("svg").getAttribute("class")).toMatch(/scan-text/);
+    fireEvent.click(button);
     expect(onOpenTurco).toHaveBeenCalledTimes(1);
   });
 

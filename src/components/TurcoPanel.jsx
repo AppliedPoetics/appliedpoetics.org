@@ -505,7 +505,7 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
           <Icon name="search" size={14} /> Ask a question
         </button>
         <button type="button" role="tab" id="turco-propose-tab" aria-controls="turco-propose-panel" aria-selected={mode === "propose"} className={mode === "propose" ? "on" : ""} onClick={() => setMode("propose")}>
-          <Icon name="sparkles" size={14} /> Propose forms
+          <Icon name="list-tree" size={14} /> Propose forms
         </button>
       </div>
 
@@ -608,7 +608,7 @@ export default function TurcoPanel({ activeDoc, documents = [], open = true, onC
               {proposalPending ? (
                 <Button variant="ghost" icon="x" onClick={cancelProposal}>Cancel proposal</Button>
               ) : (
-                <Button variant="primary" icon="sparkles" type="submit">Propose new forms</Button>
+                <Button variant="primary" icon="list-tree" type="submit">Propose new forms</Button>
               )}
             </form>
             {proposalPending && <div className="ws-turco-pending" role="status"><span className="ws-voice__spinner" /><div>Mutating constraints and testing candidates…<small>This can take a minute with larger search settings.</small></div></div>}

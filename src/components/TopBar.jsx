@@ -53,7 +53,7 @@ export default function TopBar({
         <Button variant={voiceOpen ? "ink" : "ghost"} icon="mic" onClick={onOpenVoice} aria-label="Voice" aria-pressed={voiceOpen} title="Voice input">
           <span className="btn-lbl">Voice</span>
         </Button>
-        <Button variant={turcoOpen ? "ink" : "ghost"} icon="sparkles" onClick={onOpenTurco} aria-label="Turco" aria-pressed={turcoOpen} title="Ask Turco or propose poetic forms">
+        <Button variant={turcoOpen ? "ink" : "ghost"} icon="scan-text" onClick={onOpenTurco} aria-label="Turco" aria-pressed={turcoOpen} title="Ask Turco or propose poetic forms">
           <span className="btn-lbl">Turco</span>
         </Button>
         <Button

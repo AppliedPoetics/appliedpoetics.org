@@ -50,6 +50,11 @@ import {
   FileText,
   Pin,
   PinOff,
+  Mic,
+  Upload,
+  FileAudio,
+  Square,
+  ArrowLeft,
 } from "lucide-react";
 
 const ICON_MAP = {
@@ -103,6 +108,11 @@ const ICON_MAP = {
   "file-text": FileText,
   pin: Pin,
   "pin-off": PinOff,
+  mic: Mic,
+  upload: Upload,
+  "file-audio": FileAudio,
+  square: Square,
+  "arrow-left": ArrowLeft,
 };
 
 export default function Icon({ name, size = 18, style }) {

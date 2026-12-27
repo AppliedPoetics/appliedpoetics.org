@@ -6,6 +6,17 @@ vi.mock("../../lib/api.js", () => ({
   applyConstraint: vi.fn(),
 }));
 
+vi.mock("../VoiceInput.jsx", () => ({
+  default: ({ onInsert, replaceSelection }) => (
+    <div aria-label="Mock voice input">
+      <button onClick={() => onInsert("brave new", "insert")}>
+        {replaceSelection ? "Mock replace selection" : "Mock insert transcript"}
+      </button>
+      <button onClick={() => onInsert("from recorded audio", "new")}>Mock new from transcript</button>
+    </div>
+  ),
+}));
+
 vi.mock("../../lib/docsApi.js", () => ({
   getToken: vi.fn(),
   clearToken: vi.fn(),
@@ -138,6 +149,19 @@ describe("WritingLab", () => {
     expect(screen.queryByText(/changes this session/i)).not.toBeInTheDocument();
   });
 
+  it("opens Turco as a mutually exclusive workspace rail", async () => {
+    render(<WritingLab />);
+    await waitFor(() => document.querySelector(".ws-prose"));
+
+    fireEvent.click(screen.getByRole("button", { name: /^turco$/i }));
+    expect(screen.getByText(/structural reader & form proposer/i)).toBeInTheDocument();
+    expect(document.querySelector(".ws-app")).toHaveClass("turco-open");
+
+    fireEvent.click(screen.getByRole("button", { name: /changes/i }));
+    expect(document.querySelector(".ws-turco")).not.toBeVisible();
+    expect(screen.getByText(/changes this session/i)).toBeInTheDocument();
+  });
+
   it("calls applyConstraint via command palette selection", async () => {
     applyConstraint.mockResolvedValue({ result: "transformed" });
     render(<WritingLab />);
@@ -157,6 +181,45 @@ describe("WritingLab", () => {
     await waitFor(() => {
       expect(applyConstraint).toHaveBeenCalled();
     });
+  });
+
+  it("inserts a reviewed transcript at the captured cursor", async () => {
+    render(<WritingLab />);
+    await waitFor(() => document.querySelector(".ws-prose"));
+    const prose = document.querySelector(".ws-prose");
+    fireEvent.change(prose, { target: { value: "hello world" } });
+    prose.setSelectionRange(5, 5);
+
+    fireEvent.click(screen.getByRole("button", { name: /^voice$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /mock insert transcript/i }));
+
+    await waitFor(() => expect(prose).toHaveValue("hello brave new world"));
+    expect(screen.queryByLabelText("Mock voice input")).not.toBeInTheDocument();
+  });
+
+  it("replaces the selection captured before voice input opened", async () => {
+    render(<WritingLab />);
+    await waitFor(() => document.querySelector(".ws-prose"));
+    const prose = document.querySelector(".ws-prose");
+    fireEvent.change(prose, { target: { value: "hello world" } });
+    prose.setSelectionRange(0, 5);
+
+    fireEvent.click(screen.getByRole("button", { name: /^voice$/i }));
+    expect(screen.getByRole("button", { name: /mock replace selection/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /mock replace selection/i }));
+
+    await waitFor(() => expect(prose).toHaveValue("brave new world"));
+  });
+
+  it("creates a new document from a reviewed transcript", async () => {
+    render(<WritingLab />);
+    await waitFor(() => document.querySelector(".ws-prose"));
+
+    fireEvent.click(screen.getByRole("button", { name: /^voice$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /mock new from transcript/i }));
+
+    await waitFor(() => expect(document.querySelector(".ws-prose")).toHaveValue("from recorded audio"));
+    expect(document.querySelectorAll(".ws-doc")).toHaveLength(2);
   });
 
   it("handles document deletion via sidebar", async () => {

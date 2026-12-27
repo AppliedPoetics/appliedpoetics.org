@@ -8,8 +8,11 @@ import ConstraintLog from "./ConstraintLog.jsx";
 import RevisionLog from "./RevisionLog.jsx";
 import RevisionViewer from "./RevisionViewer.jsx";
 import AuthModal from "./AuthModal.jsx";
+import VoiceInput from "./VoiceInput.jsx";
+import TurcoPanel from "./TurcoPanel.jsx";
 import Icon from "./Icon.jsx";
 import { SEED_PROSE } from "../lib/constraints.js";
+import { formToDocument } from "../lib/turcoForms.js";
 import { applyConstraint as callApiConstraint } from "../lib/api.js";
 import {
   getToken,
@@ -82,6 +85,9 @@ export default function WritingLab() {
   const [menu, setMenu] = useState(null);
   const [palette, setPalette] = useState(false);
   const [paramFor, setParamFor] = useState(null);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [voiceTarget, setVoiceTarget] = useState(null);
+  const [turcoOpen, setTurcoOpen] = useState(false);
   const [restorePrompt, setRestorePrompt] = useState(null);
   const [deletePrompt, setDeletePrompt] = useState(null);
   const [toast, setToast] = useState(null);
@@ -302,6 +308,120 @@ export default function WritingLab() {
   }, []);
 
   /* ── document actions ──────────────────────────────────────────────── */
+  function handleOpenVoice() {
+    if (!activeDoc || voiceOpen) return;
+    const el = proseRef.current;
+    const start = typeof el?.selectionStart === "number" ? el.selectionStart : activeDoc.content.length;
+    const end = typeof el?.selectionEnd === "number" ? el.selectionEnd : start;
+    setVoiceTarget({ docId: activeDoc.id, start, end });
+    setVoiceOpen(true);
+    setMenu(null);
+    setPalette(false);
+    setLogOpen(false);
+    setRevOpen(false);
+    setTurcoOpen(false);
+    setSideOpen(false);
+  }
+
+  function handleOpenTurco() {
+    setTurcoOpen((open) => !open);
+    setMenu(null);
+    setPalette(false);
+    setLogOpen(false);
+    setRevOpen(false);
+    setVoiceOpen(false);
+    setVoiceTarget(null);
+    setSideOpen(false);
+  }
+
+  function handleUseForm(candidate, index, sourceTitles) {
+    const worksheet = formToDocument(candidate, index, sourceTitles);
+    const id = `local_${Date.now()}`;
+    const newDoc = {
+      id,
+      title: worksheet.title,
+      content: worksheet.content,
+      words: worksheet.content.trim() ? worksheet.content.trim().split(/\s+/).length : 0,
+      chars: worksheet.content.length,
+      edited: "just now",
+      dirty: true,
+    };
+    setDocs((prev) => [newDoc, ...prev]);
+    setActiveId(id);
+    setTurcoOpen(false);
+    setMenu(null);
+    setToast("Form added as a new writing text");
+    setTimeout(() => setToast(null), 2500);
+  }
+
+  function handleVoiceInsert(transcript, destination = "insert") {
+    const clean = transcript.trim();
+    if (!clean) return;
+
+    if (destination === "new") {
+      const id = `local_${Date.now()}`;
+      const newDoc = {
+        id,
+        title: "Untitled",
+        content: clean,
+        words: clean.split(/\s+/).length,
+        chars: clean.length,
+        edited: "just now",
+        dirty: true,
+      };
+      setDocs((prev) => [newDoc, ...prev]);
+      setActiveId(id);
+      setVoiceOpen(false);
+      setVoiceTarget(null);
+      setToast("Text created from transcript");
+      setTimeout(() => setToast(null), 2000);
+      return;
+    }
+
+    const target = voiceTarget || { docId: activeId, start: text.length, end: text.length };
+    const doc = docs.find((d) => d.id === target.docId);
+    if (!doc) {
+      setToast("The target document no longer exists. Create a new text instead.");
+      setTimeout(() => setToast(null), 3500);
+      return;
+    }
+
+    const start = Math.max(0, Math.min(target.start, doc.content.length));
+    const end = Math.max(start, Math.min(target.end, doc.content.length));
+    const before = doc.content.slice(0, start);
+    const after = doc.content.slice(end);
+    const leadingSpace = before && !/[\s([{‘“]$/.test(before) ? " " : "";
+    const trailingSpace = after && !/^[\s.,;:!?…)\]}'”]/.test(after) ? " " : "";
+    const inserted = `${leadingSpace}${clean}${trailingSpace}`;
+    const newContent = before + inserted + after;
+    const cursorPos = start + inserted.length;
+
+    setDocs((prev) =>
+      prev.map((d) =>
+        d.id === doc.id
+          ? {
+              ...d,
+              content: newContent,
+              words: newContent.trim() ? newContent.trim().split(/\s+/).length : 0,
+              chars: newContent.length,
+              edited: "just now",
+              dirty: true,
+            }
+          : d
+      )
+    );
+    setActiveId(doc.id);
+    setVoiceOpen(false);
+    setVoiceTarget(null);
+    setMenu(null);
+    requestAnimationFrame(() => {
+      proseRef.current?.focus();
+      proseRef.current?.setSelectionRange(cursorPos, cursorPos);
+    });
+    setToast("Transcript inserted");
+    setTimeout(() => setToast(null), 2000);
+  }
+
   function handleNewDoc() {
     const id = `local_${Date.now()}`;
     const newDoc = {
@@ -650,7 +770,7 @@ export default function WritingLab() {
 
   /* ── render ────────────────────────────────────────────────────────── */
   return (
-    <div className={`ws-app${logOpen || revOpen ? " rail-open" : ""}${sideOpen ? " side-open" : ""}${sidePinned ? " side-pinned" : ""}`}>
+    <div className={`ws-app${logOpen || revOpen ? " rail-open" : ""}${turcoOpen ? " turco-open" : ""}${sideOpen ? " side-open" : ""}${sidePinned ? " side-pinned" : ""}`}>
       <Sidebar
         docs={docs}
         activeId={activeId}
@@ -676,15 +796,27 @@ export default function WritingLab() {
           logOpen={logOpen}
           lineNumbers={lineNumbers}
           onOpenPalette={() => setPalette(true)}
-          onToggleLog={() => { setLogOpen((o) => !o); setRevOpen(false); setSideOpen(false); }}
+          onOpenVoice={handleOpenVoice}
+          voiceOpen={voiceOpen}
+          onOpenTurco={handleOpenTurco}
+          turcoOpen={turcoOpen}
+          onToggleLog={() => { setLogOpen((o) => !o); setRevOpen(false); setTurcoOpen(false); setSideOpen(false); }}
           onToggleLineNumbers={() => setLineNumbers((n) => !n)}
-          onToggleRevisions={() => { setRevOpen((o) => !o); setLogOpen(false); setSideOpen(false); }}
+          onToggleRevisions={() => { setRevOpen((o) => !o); setLogOpen(false); setTurcoOpen(false); setSideOpen(false); }}
           revOpen={revOpen}
           onSave={handleSave}
           saving={saving}
           sidePinned={sidePinned}
-          onToggleSide={() => { setSideOpen((o) => !o); setLogOpen(false); setRevOpen(false); }}
+          onToggleSide={() => { setSideOpen((o) => !o); setLogOpen(false); setRevOpen(false); setTurcoOpen(false); }}
         />
+
+        {voiceOpen && (
+          <VoiceInput
+            replaceSelection={Boolean(voiceTarget && voiceTarget.start !== voiceTarget.end)}
+            onClose={() => { setVoiceOpen(false); setVoiceTarget(null); }}
+            onInsert={handleVoiceInsert}
+          />
+        )}
 
         <div
           className="ws-canvas"
@@ -767,6 +899,14 @@ export default function WritingLab() {
       </div>
 
       {logOpen && <ConstraintLog items={log} onClose={() => setLogOpen(false)} onUndo={handleUndo} onRedo={handleRedo} onRemove={handleRemoveLogEntry} />}
+
+      <TurcoPanel
+        activeDoc={activeDoc}
+        documents={docs}
+        open={turcoOpen}
+        onClose={() => setTurcoOpen(false)}
+        onUseForm={handleUseForm}
+      />
 
       {revOpen && (
         <RevisionLog
